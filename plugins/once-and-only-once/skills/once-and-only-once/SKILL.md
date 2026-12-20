@@ -60,6 +60,49 @@ the slice whole: the contract, every path under it, and every test over it, from
 Documents are not evidence of what the code should do. The contract, its callers and what runs
 are.
 
+Cut the whole repository into slices from the contract map, and make every slice's sheet in the
+tracker, before anyone reads the first one. The slices are not found one at a time.
+
+## Order of work
+
+The campaign runs in three phases. A phase starts when the one before it ends.
+
+1. **Review every slice.** Read each slice with the eight questions and write all its rows: the
+   verdict, the evidence on main, the urgency. No code changes in this phase. Readers work in
+   parallel, one slice each, and write probes and failing tests, not fixes. A bug gets its issue
+   when it is found.
+2. **Ask every question at once.** Collect every `Awaiting decision` row from all the sheets: a
+   delete a person could notice, two copies that disagree with nothing to say which one is right,
+   an urgency the owner may rank otherwise. Send them to the owner in one message, grouped by
+   slice, each with its row ID and its evidence. Write each answer and its date in the row's
+   Finding. The first fix waits until every question has its answer.
+3. **Fix by urgency.** One queue over all the slices: every `Critical` row first, then `High`,
+   `Medium`, `Low`. Within one urgency, `fix` comes before `merge` and `merge` before `delete`,
+   then the lower slice number goes first. Each lane takes the first row whose files no other lane
+   holds. A merge or a delete also waits for the growth check and the mutation gate from "Before
+   the first slice".
+
+One exception: a `Critical` row with a test that fails on main is fixed as soon as it is found,
+in any phase. Every other row waits for its phase and its turn.
+
+A finding made while fixing gets its row and its urgency, and joins the queue at its place. A new
+question goes on its row as `Awaiting decision` and the lanes go on with other rows. Ask the open
+questions together in one message, not one at a time as they come.
+
+## Urgency
+
+Each row gets an urgency when it is written, from its evidence, not from how hard the change is.
+
+| Urgency | When |
+|---|---|
+| Critical | A user can hit it today, and it loses or corrupts data, crosses a security or isolation boundary, or answers wrong on a common path |
+| High | A bug that needs a rarer condition, or a row other rows wait on |
+| Medium | Copies that differ where no test has shown a bug yet, or a slow path people wait on |
+| Low | Copies that agree, tests merged, a delete |
+
+A `leave` row and a setup step have no urgency. The owner may change an urgency in phase 2; the
+row's Finding says so, with the date.
+
 ## The eight questions
 
 For each contract, in order. An answer without evidence (file and line, a caller, a run) is not an
@@ -99,8 +142,8 @@ One row per finding on the slice's sheet in the tracker; the slice's issue links
 - Prefer checks built on types or the call graph to structural tests that match text. Probes fool
   text matching.
 
-A slice is done when every contract in it has its row, the ones left included, and its bugs are
-fixed or filed.
+A slice is reviewed when every contract in it has its row, the ones left included. It is done
+when every row is closed and its bugs are fixed or filed.
 
 ## Faster
 
@@ -117,7 +160,7 @@ A slow path is its own slice, with the metric and baseline from before the first
 ## Lanes
 
 - Parallel agents on disjoint areas, each in its own worktree from main, pulling from one queue
-  file. Each lane ends in small ready PRs, one theme each.
+  file ordered by urgency (see "Order of work"). Each lane ends in small ready PRs, one theme each.
 - Authorization, isolation or security boundaries, and storage durability get an independent
   adversarial reviewer: a fresh agent given the code and the diff, not the lane's conclusions,
   that runs probes. Review again when the fixes after review are substantial.
@@ -127,7 +170,7 @@ A slow path is its own slice, with the metric and baseline from before the first
 
 ## Bugs found on the way
 
-- Open an issue with its evidence first, then fix it. Count it.
+- Open an issue with its evidence first. Fix it in its turn in the queue, and count it.
 - A flake gets a root cause. Rerun once; if it fails again or recurs, file it.
 - Read the full job log and artifacts before diagnosing. Summaries hide the real failure: a test
   binary that panicked reported as "no test failed", a lint error buried in warnings.
@@ -151,7 +194,7 @@ prune build-cache entries older than a day.
 
 The report is the tracker ([references/tracker.md](references/tracker.md)), so each item can be
 followed to its close. Keep it current as rows move, and end each step with its link and what
-changed.
+changed. The review phase ends with the open rows counted by urgency and the list of questions.
 
 Overall: bugs fixed, copies merged, overlapping tests merged, and each slow path's metric against
 its baseline. Lines only when asked.
