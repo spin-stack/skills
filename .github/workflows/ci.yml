@@ -35,8 +35,8 @@ jobs:
       # The Task go-tools pins (its versions.yaml's task), at its checksum.
       - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
-          version: 3.53.1
-          checksum: a54a408f6861ff921f6e87774180db31bacd8c1e7c944ca696db9fea49a82fc7
+          version: 3.55.0
+          checksum: 82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03
 
       # The script asserts a pattern is absent with `! rg`: without rg that is a "command not
       # found" the `!` turns into a pass. jq and python3 are on the image.
