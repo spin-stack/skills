@@ -1,4 +1,4 @@
-# ci-tools
+# spin-stack skills
 
 A plugin marketplace for [Claude Code](https://code.claude.com/docs/en/skills) and
 [Codex](https://learn.chatgpt.com/docs/build-skills): skills for CI, tests, code review and
@@ -33,18 +33,18 @@ Claude Code:
 
 ```bash
 claude plugin marketplace add spin-stack/skills
-claude plugin install <plugin>@ci-tools      # e.g. gha-optimize@ci-tools
+claude plugin install <plugin>@spin-stack      # e.g. gha-optimize@spin-stack
 ```
 
 Codex:
 
 ```bash
 codex plugin marketplace add spin-stack/skills
-codex plugin add <plugin>@ci-tools
+codex plugin add <plugin>@spin-stack
 ```
 
 Inside a Claude Code session, `/plugin marketplace add spin-stack/skills` and `/plugin install
-<plugin>@ci-tools` do the same.
+<plugin>@spin-stack` do the same.
 
 ## Use
 
@@ -64,15 +64,15 @@ ui-hill-climb, capataz) run only when invoked or asked for by name.
 Claude Code:
 
 ```bash
-claude plugin marketplace update ci-tools
-claude plugin update <plugin>@ci-tools
+claude plugin marketplace update spin-stack
+claude plugin update <plugin>@spin-stack
 ```
 
 Then restart Claude Code. Codex:
 
 ```bash
-codex plugin marketplace upgrade ci-tools
-codex plugin add <plugin>@ci-tools           # installs the refreshed version
+codex plugin marketplace upgrade spin-stack
+codex plugin add <plugin>@spin-stack           # installs the refreshed version
 ```
 
 ## Requirements
@@ -89,7 +89,7 @@ Most skills use the target repository's own tools. The extras:
   first call downloads from this repository's releases with `curl`, for Linux or macOS, and checks
   against the checksums in the plugin. Linux with a systemd user session for the memory limit in
   `capataz heavy`, which says so and runs the command without it elsewhere. To change the program
-  (`cmd/capataz` and `internal/`, Go): `task capataz:test`, raise the version in both manifests, then
+  (`cmd/capataz` and `internal/`, Go): `task capataz:test`, raise the version in its manifest, then
   `task capataz:sums` and commit the checksums.
 - **versions-review**, **website-docs-sync**: Go, `gh`, `git` and [Task](https://taskfile.dev).
 
@@ -98,15 +98,18 @@ Most skills use the target repository's own tools. The extras:
 Each plugin is a directory under `plugins/`:
 
 ```
-.claude-plugin/marketplace.json     the catalog (Claude Code; Codex reads it too)
+.claude-plugin/marketplace.json     the catalog, for Claude Code and Codex
 plugins/<plugin>/
-  .claude-plugin/plugin.json        Claude Code manifest: bump "version" on every release
-  plugin.json                       portable Codex / Agent Plugins manifest
-  skills/<plugin>/                  (skills/partieron/ in capataz)
+  plugin.json                       the manifest, for both hosts: bump "version" on every release
+  skills/<skill>/                   named as the plugin, except skills/partieron/ in capataz
     SKILL.md                        the skill
     references/                     loaded when the skill needs them
     scripts/                        helpers the skill runs
 ```
+
+The catalog repeats each plugin's description from its manifest, and `scripts/validate.sh` fails
+when the two differ. It finds the plugins in the catalog and checks every script it finds, so a
+new plugin needs no line there.
 
 ## Contributing
 
