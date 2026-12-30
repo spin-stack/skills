@@ -37,17 +37,22 @@ tasks:
   capataz:build:
     desc: Build capataz's program for every machine it runs on into dist/capataz, with its checksums. The same source gives the same bytes anywhere.
     dir: plugins/capataz
-    env:
-      GOTOOLCHAIN: '{{.CAPATAZ_GO}}'
-      CGO_ENABLED: '0'
     cmds:
       - rm -rf {{.ROOT_DIR}}/dist/capataz
+      # CGO_ENABLED and the toolchain on the command, as spin's release builds have them: what the
+      # caller's environment sets would win over a task's env, and the program would not be static.
       - for: [linux_amd64, linux_arm64, darwin_amd64, darwin_arm64]
         cmd: >-
-          GOOS={{splitList "_" .ITEM | first}} GOARCH={{splitList "_" .ITEM | last}}
+          CGO_ENABLED=0 GOTOOLCHAIN={{.CAPATAZ_GO}} GOOS={{splitList "_" .ITEM | first}} GOARCH={{splitList "_" .ITEM | last}}
           go build -trimpath -buildvcs=false
           -ldflags "-s -w -buildid= -X github.com/spin-stack/skills/plugins/capataz/internal/cli.Version={{.CAPATAZ_VERSION}}"
           -o {{.ROOT_DIR}}/dist/capataz/capataz_{{.ITEM}} ./cmd/capataz
+      # Static: a Linux program with no interpreter and no dynamic section asks the machine for no
+      # library. macOS has no such thing, and there the program links only the system's own.
+      - for: [linux_amd64, linux_arm64]
+        cmd: >-
+          test -n "$(go version -m {{.ROOT_DIR}}/dist/capataz/capataz_{{.ITEM}} | grep CGO_ENABLED=0)"
+          && test -z "$(readelf -lW {{.ROOT_DIR}}/dist/capataz/capataz_{{.ITEM}} | grep -E 'INTERP|DYNAMIC')"
       - cd {{.ROOT_DIR}}/dist/capataz && { echo "# capataz {{.CAPATAZ_VERSION}}"; sha256sum capataz_*; } > capataz.sums
 
   capataz:sums:
