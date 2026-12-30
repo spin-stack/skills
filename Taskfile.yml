@@ -5,6 +5,11 @@ version: '3'
 vars:
   # go-tools' gates by commit: this repository has no go.mod to pin them as tools.
   GO_TOOLS: dfcf2c10f30b2b2c65cea37558cbf12881f8fde9
+  # capataz's program is built the same on every machine, so that its checksums can be committed.
+  CAPATAZ_GO: go1.27.3
+  CAPATAZ_SUMS: plugins/capataz/skills/partieron/scripts/capataz.sums
+  CAPATAZ_VERSION:
+    sh: jq -r .version plugins/capataz/.claude-plugin/plugin.json
 
 tasks:
   setup:
@@ -16,5 +21,62 @@ tasks:
     desc: What CI runs - scripts/validate.sh, every workflow step one task, and pnpm through Socket Firewall should anything here install packages.
     cmds:
       - ./scripts/validate.sh
+      - task: capataz:test
+      - task: capataz:check
       - go run github.com/spin-stack/go-tools/cmd/taskgate@{{.GO_TOOLS}}
       - go run github.com/spin-stack/go-tools/cmd/sfw@{{.GO_TOOLS}} check
+
+  capataz:test:
+    desc: Format, vet and test capataz's program.
+    dir: plugins/capataz
+    cmds:
+      - test -z "$(gofmt -l .)"
+      - go vet ./...
+      - go test ./...
+
+  capataz:build:
+    desc: Build capataz's program for every machine it runs on into dist/capataz, with its checksums. The same source gives the same bytes anywhere.
+    dir: plugins/capataz
+    env:
+      GOTOOLCHAIN: '{{.CAPATAZ_GO}}'
+      CGO_ENABLED: '0'
+    cmds:
+      - rm -rf {{.ROOT_DIR}}/dist/capataz
+      - for: [linux_amd64, linux_arm64, darwin_amd64, darwin_arm64]
+        cmd: >-
+          GOOS={{splitList "_" .ITEM | first}} GOARCH={{splitList "_" .ITEM | last}}
+          go build -trimpath -buildvcs=false
+          -ldflags "-s -w -buildid= -X github.com/spin-stack/skills/plugins/capataz/internal/cli.Version={{.CAPATAZ_VERSION}}"
+          -o {{.ROOT_DIR}}/dist/capataz/capataz_{{.ITEM}} ./cmd/capataz
+      - cd {{.ROOT_DIR}}/dist/capataz && { echo "# capataz {{.CAPATAZ_VERSION}}"; sha256sum capataz_*; } > capataz.sums
+
+  capataz:sums:
+    desc: Write the checksums of capataz's program where its launcher reads them. Run it after any change to the program, and raise the plugin's version.
+    cmds:
+      - task: capataz:build
+      - cp dist/capataz/capataz.sums {{.CAPATAZ_SUMS}}
+
+  capataz:check:
+    desc: Fail when the committed checksums are not those of the program this source builds, or when a released version would change.
+    cmds:
+      - task: capataz:build
+      - diff {{.CAPATAZ_SUMS}} dist/capataz/capataz.sums || { echo "run task capataz:sums and commit it" >&2; exit 1; }
+      - |
+        url=https://github.com/spin-stack/skills/releases/download/capataz-v{{.CAPATAZ_VERSION}}/capataz.sums
+        code=$(curl -sSL -o dist/capataz/released.sums -w '%{http_code}' "$url" || true)
+        case $code in
+          200) diff dist/capataz/released.sums {{.CAPATAZ_SUMS}} || { echo "capataz {{.CAPATAZ_VERSION}} is released with another program: raise the version in both plugin.json" >&2; exit 1; } ;;
+          404) ;;
+          *) echo "could not ask whether capataz {{.CAPATAZ_VERSION}} is released ($code)" >&2 ;;
+        esac
+
+  capataz:release:
+    desc: Publish capataz's program for this version, once. The release workflow runs it on main.
+    cmds:
+      - task: capataz:check
+      - |
+        tag=capataz-v{{.CAPATAZ_VERSION}}
+        if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already released"; exit 0; fi
+        gh release create "$tag" dist/capataz/capataz_* dist/capataz/capataz.sums \
+          --target "$(git rev-parse HEAD)" --title "capataz {{.CAPATAZ_VERSION}}" \
+          --notes "The program behind the capataz skill. Its launcher downloads it and checks it against the checksums in the plugin."

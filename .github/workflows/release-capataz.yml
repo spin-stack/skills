@@ -1,0 +1,46 @@
+# Publishes capataz's program when a new version of the plugin reaches main. The launcher in the
+# plugin downloads it from this release and checks it against the checksums committed with it.
+name: Release capataz
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - plugins/capataz/**
+      - Taskfile.yml
+      - .github/workflows/release-capataz.yml
+
+concurrency:
+  group: release-capataz
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # To create the release and its tag.
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.3
+          cache-dependency-path: plugins/capataz/go.sum
+
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: 3.55.0
+          checksum: 82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03
+
+      - name: Release
+        run: task capataz:release
+        env:
+          GH_TOKEN: ${{ github.token }}
