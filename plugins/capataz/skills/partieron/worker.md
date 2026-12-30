@@ -15,7 +15,7 @@ landing, go only if you may push.
   the brief says so.
 - Stop only processes and containers that you started, by their id. Leave none behind.
 - The operator may be using this machine. Run builds, whole suites, linters and containers through
-  `scripts/heavy.sh <command>`, beside this file. Put a time limit on every load or loop.
+  `scripts/capataz heavy <command>`, beside this file. Put a time limit on every load or loop.
 - Write temporary files where the brief says. Without a word on it, use a folder of your own
   outside the repository, on disk: `/tmp` is memory on many machines.
 - Start no agents of your own unless the brief says so.

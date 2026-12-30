@@ -4,7 +4,7 @@ The user often runs several sessions on one repository, and each knows only its 
 
 ## Before you take work
 
-1. Find them. `scripts/preflight.sh` counts the sessions that wrote in the last hour. The open pull
+1. Find them. `scripts/capataz preflight` counts the sessions that wrote in the last hour. The open pull
    requests, the branches on origin and the worktrees show what each one holds.
 2. Agree who owns what: issues, files, pull requests, the release. If the host lets sessions write
    to each other, ask them. If not, read their pull requests and their run records.

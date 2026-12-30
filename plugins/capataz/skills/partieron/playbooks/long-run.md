@@ -6,7 +6,7 @@ For many items, several agents, or work the user leaves you with.
 
 1. **Write the done condition** so that it can be false: "no open issue on this topic", "every row
    closed", "p50 under 2 s". Never weaken it to finish.
-2. **Run `scripts/preflight.sh`** and read it whole: the standing orders, the logins, the room on
+2. **Run `scripts/capataz preflight`** and read it whole: the standing orders, the logins, the room on
    the machine, what the host lets you merge and push, the open pull requests, and the other
    sessions. Settle what it shows before the user leaves. With another session on the repository,
    `references/sessions.md`.
@@ -31,7 +31,7 @@ For many items, several agents, or work the user leaves you with.
    piles up unmerged goes stale and conflicts.
 3. Update the record, the issue and the tracker in the same step. When a child closes, close its
    parent or say what it still waits for.
-4. Wait on an event, not by looking again and again: `scripts/pr_watch.sh` in the background, or the
+4. Wait on an event, not by looking again and again: `scripts/capataz pr-watch` in the background, or the
    host's notifications. Keep one slow timer as a fallback. When a watcher returns, act and start it
    again in the same step.
 5. **Keep the slots full.** The number of agents the user gave is the number to keep busy while the

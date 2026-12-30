@@ -64,8 +64,7 @@ func (e *Exit) Error() string { return fmt.Sprintf("exit %d: %s", e.Code, e.Text
 // Usage is the status of a call the command does not understand.
 const Usage = 64
 
-// Main runs one command line and returns its exit status.
-func Main(ctx context.Context, env *Env, args []string) int {
+func newRoot(env *Env) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "capataz",
 		Short:         "The tools of the capataz skill",
@@ -73,7 +72,6 @@ func Main(ctx context.Context, env *Env, args []string) int {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.SetArgs(args)
 	root.SetIn(env.Stdin)
 	root.SetOut(env.Stdout)
 	root.SetErr(env.Stderr)
@@ -86,6 +84,13 @@ func Main(ctx context.Context, env *Env, args []string) int {
 		newPreflight(env),
 		newUsageReport(env),
 	)
+	return root
+}
+
+// Main runs one command line and returns its exit status.
+func Main(ctx context.Context, env *Env, args []string) int {
+	root := newRoot(env)
+	root.SetArgs(args)
 	err := root.ExecuteContext(ctx)
 	var exit *Exit
 	switch {
