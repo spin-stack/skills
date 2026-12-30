@@ -1,0 +1,17 @@
+{
+  "description": "Refuse a write to /tmp on a machine where /tmp is memory",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/skills/partieron/scripts/capataz\" guard",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

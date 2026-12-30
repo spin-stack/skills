@@ -88,7 +88,11 @@ Most skills use the target repository's own tools. The extras:
 - **capataz**: `gh` and `git`. Its tools are one program (`scripts/capataz <command>`) that the
   first call downloads from this repository's releases with `curl`, for Linux or macOS, and checks
   against the checksums in the plugin. Linux with a systemd user session for the memory limit in
-  `capataz heavy`, which says so and runs the command without it elsewhere. To change the program
+  `capataz heavy`, which says so and runs the command without it elsewhere. In Claude Code the
+  plugin adds one hook ([hooks.json](plugins/capataz/hooks/hooks.json)) that runs in every session
+  while the plugin is enabled: where `/tmp` is memory it refuses the commands and the files that
+  write there, and names the folder on disk to use. It does nothing where `/tmp` is on disk. Codex
+  has no such hook, so there the skill's rule stands alone. To change the program
   (`cmd/capataz` and `internal/`, Go): `task capataz:test`, raise the version in its manifest, then
   `task capataz:sums` and commit the checksums.
 - **versions-review**, **website-docs-sync**: Go, `gh`, `git` and [Task](https://taskfile.dev).

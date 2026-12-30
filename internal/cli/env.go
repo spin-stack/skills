@@ -25,9 +25,11 @@ type Env struct {
 	Now    func() time.Time
 	Sleep  func(ctx context.Context, d time.Duration) error
 	Getenv func(key string) string
-	Stdin  io.Reader
-	Stdout io.Writer
-	Stderr io.Writer
+	// OnMemory says whether a folder's files are kept in memory.
+	OnMemory func(path string) bool
+	Stdin    io.Reader
+	Stdout   io.Writer
+	Stderr   io.Writer
 }
 
 // System is the Env of a real run.
@@ -45,10 +47,11 @@ func System() *Env {
 				return nil
 			}
 		},
-		Getenv: os.Getenv,
-		Stdin:  os.Stdin,
-		Stdout: os.Stdout,
-		Stderr: os.Stderr,
+		Getenv:   os.Getenv,
+		OnMemory: onMemory,
+		Stdin:    os.Stdin,
+		Stdout:   os.Stdout,
+		Stderr:   os.Stderr,
 	}
 }
 
@@ -83,6 +86,8 @@ func newRoot(env *Env) *cobra.Command {
 		newBranchAudit(env),
 		newPreflight(env),
 		newUsageReport(env),
+		newTmp(env),
+		newGuard(env),
 	)
 	return root
 }

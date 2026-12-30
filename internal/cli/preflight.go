@@ -150,7 +150,7 @@ func (p preflight) machine(ctx context.Context) {
 		p.say("disk free: not read")
 	}
 	if on := p.df(ctx, "-P", temp); len(on) > 0 && on[0][0] == "tmpfs" {
-		p.say("%s is memory: put temporary files elsewhere, such as /var/tmp", temp)
+		p.say("%s is memory: run export TMPDIR=$(scripts/capataz tmp), and set TMPDIR to that folder in the host's settings", temp)
 	}
 
 	for _, program := range []string{"docker", "podman"} {

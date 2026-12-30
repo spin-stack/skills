@@ -1,7 +1,7 @@
 #!/bin/sh
 # capataz <command> [arguments]: the tools of this skill, in one program.
 #
-#   heavy  pr-watch  wait-for  worktree-audit  branch-audit  preflight  usage-report
+#   heavy  pr-watch  wait-for  worktree-audit  branch-audit  preflight  usage-report  tmp  guard
 #   capataz <command> --help says what each one does.
 #
 # The first call downloads the program for this machine from the release of this version of the

@@ -16,8 +16,9 @@ landing, go only if you may push.
 - Stop only processes and containers that you started, by their id. Leave none behind.
 - The operator may be using this machine. Run builds, whole suites, linters and containers through
   `scripts/capataz heavy <command>`, beside this file. Put a time limit on every load or loop.
-- Write temporary files where the brief says. Without a word on it, use a folder of your own
-  outside the repository, on disk: `/tmp` is memory on many machines.
+- Write temporary files where the brief says. Without a word on it, use the folder that
+  `scripts/capataz tmp` prints. Never write under `/tmp` without checking: it is memory on many
+  machines, and filling it ends every session.
 - Start no agents of your own unless the brief says so.
 - Do not wait for remote CI unless the brief says so. Push if you may, give the links of the runs
   in your report, and end. The caller watches them.
