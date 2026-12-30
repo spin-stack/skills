@@ -225,6 +225,25 @@ func TestHeavyWithASessionRunsInsideTheLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	want := "--user --scope --quiet --collect --expand-environment=no -- true\n" +
+		"--user --scope --quiet --collect --expand-environment=no -p MemoryMax=1G -p MemorySwapMax=0 -- nice -n 19 sh -c exit 7\n"
+	if string(got) != want {
+		t.Errorf("systemd-run got\n%swant\n%s", got, want)
+	}
+}
+
+func TestHeavyOnASystemdThatDoesNotKnowTheOptionStillLimits(t *testing.T) {
+	b := newHeavyBench(t)
+	b.env.Run = System().Run
+	calls := filepath.Join(t.TempDir(), "calls")
+	systemd := writeScript(t, "systemd-run",
+		"#!/bin/sh\ncase \"$*\" in *expand-environment*) exit 1 ;; esac\necho \"$*\" >>"+calls+
+			"\nwhile [ \"$1\" != -- ]; do shift; done\nshift\nexec \"$@\"\n")
+	t.Setenv("PATH", filepath.Dir(systemd)+":"+os.Getenv("PATH"))
+	if code := b.run(t, "heavy", "sh", "-c", "exit 7"); code != 7 || b.stderr.Len() > 0 {
+		t.Errorf("status %d, stderr %q, want 7 and nothing said", code, &b.stderr)
+	}
+	got, _ := os.ReadFile(calls)
 	want := "--user --scope --quiet --collect -- true\n" +
 		"--user --scope --quiet --collect -p MemoryMax=1G -p MemorySwapMax=0 -- nice -n 19 sh -c exit 7\n"
 	if string(got) != want {
