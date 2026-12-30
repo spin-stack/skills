@@ -1,67 +1,84 @@
 #!/usr/bin/env bash
 # pr_watch.sh [-R owner/repo] [-i seconds] [-t minutes] [--once] <number>...
 #
-# Prints a line each time a pull request changes, and returns when one needs you:
-#   0  each one is merged, or green with nothing left to wait for
-#   1  one failed, conflicts, or was closed without merging
-#   2  the time ran out (-t, default 120 minutes), or --once and some still wait
+# Prints a line each time a pull request changes, and returns when the first one needs its owner:
+#   0  one is GREEN, or every one is MERGED
+#   1  one is FAILED (a cancelled check counts), CONFLICT, BEHIND, CLOSED or CHANGES REQUESTED
+#   2  the time ran out (-t, default 120 minutes), or --once and some still wait or could not be read
 #   3  gh failed five times in a row
-# Reads only the newest run of each check on the current head, so an old failure is never reported.
-# Needs gh and jq.
+# Act on it, then start this again with the ones that remain. Leave out a pull request that is being
+# fixed: while it is red every call returns at once, and nobody watches the others.
+# With auto-merge armed, a green pull request waits for MERGED. One with no checks for two minutes is
+# green. GitHub says BEHIND only where the base requires an up-to-date branch. Needs gh and jq.
 set -euo pipefail
 
-repo=() every=45 minutes=120 once=
+usage() { sed -n '2,/^set/s/^# \{0,1\}//p' "$0" >&2; exit 64; }
+repo=() every=45 minutes=120 once='' prs=()
 while [ $# -gt 0 ]; do
   case $1 in
     -R) repo=(-R "$2"); shift 2 ;;
     -i) every=$2; shift 2 ;;
     -t) minutes=$2; shift 2 ;;
     --once) once=1; shift ;;
-    -*) echo "unknown option $1" >&2; exit 64 ;;
-    *) break ;;
+    -*) echo "unknown option $1" >&2; usage ;;
+    *) prs+=("$1"); shift ;;
   esac
 done
-[ $# -gt 0 ] || { echo "usage: pr_watch.sh [-R owner/repo] [-i seconds] [-t minutes] [--once] <number>..." >&2; exit 64; }
+[ -n "${prs[*]}" ] || usage
 
-# A check run has a name, a status and a conclusion; a commit status has a context and a state.
-read -r -d '' state <<'JQ' || true
-def outcome: if .state then .state elif .status != "COMPLETED" then "PENDING" else .conclusion end;
-(.statusCheckRollup // []
-  | group_by([.workflowName, .name, .context])
-  | map(max_by(.startedAt // "") | {name: (.name // .context), outcome: outcome})) as $checks
-| ($checks | map(select(.outcome | IN("SUCCESS", "NEUTRAL", "SKIPPED", "PENDING", "EXPECTED") | not) | .name)) as $bad
-| ($checks | map(select(.outcome | IN("PENDING", "EXPECTED"))) | length) as $left
-| if .state == "MERGED" then "MERGED"
-  elif .state == "CLOSED" then "CLOSED"
-  elif ($bad | length) > 0 then "FAILED " + ($bad | join(", "))
-  elif .mergeable == "CONFLICTING" then "CONFLICT"
-  elif $left > 0 then "WAITING \($left) of \($checks | length) checks"
-  elif .mergeable == "UNKNOWN" then "WAITING for the merge check"
-  elif ($checks | length) == 0 then "WAITING no checks yet"
-  elif .autoMergeRequest then "WAITING green, auto-merge armed"
-  elif .reviewDecision | IN("REVIEW_REQUIRED", "CHANGES_REQUESTED") then "GREEN, review: \(.reviewDecision)"
-  else "GREEN" end
-JQ
+# Input: the checks, then the pull request. $quiet: seconds without a check.
+pr_state='.[0] as $checks | .[1]
+  | [$checks[] | select(.bucket | IN("fail", "cancel")).name] as $bad
+  | [$checks[] | select(.bucket == "pending")] as $left
+  | if .state != "OPEN" then .state
+    elif $bad != [] then "FAILED " + ($bad | unique | join(", "))
+    elif .mergeable == "CONFLICTING" then "CONFLICT"
+    elif .mergeStateStatus == "BEHIND" then "BEHIND"
+    elif .reviewDecision == "CHANGES_REQUESTED" then "CHANGES REQUESTED"
+    elif $left != [] then "WAITING \($left | length) of \($checks | length) checks"
+    elif .autoMergeRequest then "WAITING green, auto-merge armed"
+    elif $checks == [] and $quiet < 120 then "WAITING no checks yet"
+    elif .mergeable == "UNKNOWN" then "WAITING for the merge check"
+    else ["GREEN", (select($checks == []) | "no checks"),
+      (select(.reviewDecision == "REVIEW_REQUIRED") | "review required"),
+      (select(.mergeStateStatus == "BLOCKED") | "merge blocked")] | join(", ") end'
 
-declare -A last=()
+declare -A last=() checked=()
 err=$(mktemp); trap 'rm -f "$err"' EXIT
-errors=0 end=$((SECONDS + minutes * 60))
+errors=0 end=$(($(date +%s) + minutes * 60))
+
+ask() { gh "$@" "${repo[@]}" 2>"$err"; }
+checks() { # with no checks gh exits 1, as it does for an error
+  ask pr checks "$1" --json name,workflow,event,bucket || { grep -q '^no checks reported' "$err" && echo '[]'; }
+}
+failed() { cat "$err" >&2; failed=1; }
+saw() { # label, state: prints a change and notes what it asks for
+  [ "${last[$1]:-}" = "$2" ] || echo "$(date +%H:%M) $1 $2"
+  last[$1]=$2
+  case $2 in
+    GREEN*) green=1 ;;
+    WAITING* | MERGED) ;;
+    *) red=1 ;;
+  esac
+}
+
 while :; do
-  waiting=0 stop=0
-  for pr in "$@"; do
-    if ! now=$(gh pr view "$pr" "${repo[@]}" --json state,mergeable,reviewDecision,autoMergeRequest,statusCheckRollup 2>"$err" | jq -r "$state"); then
-      errors=$((errors + 1)) waiting=1
-      cat "$err" >&2
-      [ "$errors" -lt 5 ] || { echo "gh failed $errors times in a row" >&2; exit 3; }
-      continue
-    fi
-    errors=0
-    [ "${last[$pr]:-}" = "$now" ] || echo "$(date +%H:%M) #$pr $now"
-    last[$pr]=$now
-    case $now in FAILED* | CONFLICT | CLOSED) stop=1 ;; WAITING*) waiting=1 ;; esac
+  green='' red='' failed='' open=() clock=$(date +%s)
+  for pr in "${prs[@]}"; do
+    if checks=$(checks "$pr") &&
+      view=$(ask pr view "$pr" --json state,mergeable,mergeStateStatus,reviewDecision,autoMergeRequest); then
+      [ "$checks" = '[]' ] && [ -n "${checked[$pr]:-}" ] || checked[$pr]=$clock
+      now=$(jq -rs --argjson quiet $((clock - checked[$pr])) "$pr_state" <<<"$checks $view")
+      saw "#$pr" "$now"
+    else failed; now=; fi
+    [ "$now" = MERGED ] || open+=("$pr")
   done
-  [ "$stop" = 0 ] || exit 1
-  [ "$waiting" = 1 ] || exit 0
-  [ -z "$once" ] && [ "$SECONDS" -lt "$end" ] || exit 2
+  [ -z "$red" ] || exit 1
+  [ -z "$green" ] || exit 0
+  [ "${#open[@]}" -gt 0 ] || exit 0
+  errors=$((failed ? errors + 1 : 0))
+  [ "$errors" -lt 5 ] || { echo "gh failed $errors times in a row" >&2; exit 3; }
+  [ -z "$once" ] && [ "$clock" -lt "$end" ] || exit 2
+  prs=("${open[@]}")
   sleep "$every"
 done
