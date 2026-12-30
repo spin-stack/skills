@@ -1,6 +1,6 @@
 # Writing a skill
 
-1. **Start from use.** Read what agents did with it: `scripts/usage_report.py <skill folder>` shows
+1. **Start from use.** Read what agents did with it: `scripts/capataz usage-report <skill folder>` shows
    which of its files reach them. Read the user's corrections, and the rules that people wrote by
    hand in briefs because the skill lacked them.
 2. **Put a rule where it is read when it applies.** An optional file that the reader has to choose to

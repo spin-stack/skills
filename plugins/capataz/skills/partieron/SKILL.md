@@ -90,7 +90,7 @@ run record in the user's own words.
 - Give each question your pick, what it changes for the user, and its risk. Go on with other work
   while it waits. Ask once: do not repeat an unanswered question at each event.
 - **The user's yes and the host's are two things.** The program you run in can refuse a command
-  the user allowed. `scripts/preflight.sh` shows what it lets through. If a merge or a push that
+  the user allowed. `scripts/capataz preflight` shows what it lets through. If a merge or a push that
   the run needs is not there, give the user the exact rule to add before they leave (in Claude
   Code, `Bash(gh pr merge:*)` under `permissions.allow`). Never go around a refusal: say at once
   what it blocks.

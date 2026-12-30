@@ -38,14 +38,11 @@ python3 -B "$root/plugins/gha-optimize/skills/gha-optimize/scripts/selection_tes
 bash -n "$root/plugins/d2-diagrams/skills/d2-diagrams/scripts/render.sh"
 bash -n "$root/plugins/website-docs-sync/skills/website-docs-sync/scripts/inline_commands.sh"
 capataz="$root/plugins/capataz/skills/partieron"
-for script in heavy pr_watch pr_watch_test worktree_audit wait_for branch_audit preflight; do
-  bash -n "$capataz/scripts/$script.sh"
-done
-python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$capataz/scripts/usage_report.py"
-"$capataz/scripts/pr_watch_test.sh" | grep -qx OK
-# Every file that capataz names exists, and it names every file it has.
-diff <(rg -oNI '(playbooks|references|scripts)/[a-z_-]+\.(md|sh|py)' "$capataz" --glob '*.md' | sort -u) \
-  <(cd "$capataz" && find playbooks references scripts -type f ! -name '*_test.sh' ! -path '*/__pycache__/*' | sort)
+sh -n "$capataz/scripts/capataz"
+# Every file that capataz names exists, and it names every file it has. The commands of its program
+# are held to the same rule by the program's own tests (task capataz:test).
+diff <(rg -oNI '(playbooks|references)/[a-z_-]+\.md|scripts/capataz' "$capataz" --glob '*.md' | sort -u) \
+  <(cd "$capataz" && find playbooks references scripts -type f ! -name capataz.sums | sort)
 ! rg -F '"${CLAUDE_PLUGIN_ROOT}"/skills/' "$root/plugins" --glob 'SKILL.md'
 
 if command -v claude >/dev/null; then

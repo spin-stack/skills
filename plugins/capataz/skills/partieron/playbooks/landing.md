@@ -23,11 +23,11 @@ merge method, required checks, trailers.
 ## Get it green
 
 - **Every open pull request of this run has a watcher before your turn ends.** Run
-  `scripts/pr_watch.sh --branch <base> <number>...` in the background. It returns when one needs
+  `scripts/capataz pr-watch --branch <base> <number>...` in the background. It returns when one needs
   you or the base branch breaks. Act on it, and start it again in the same step with the ones that
   remain. Leave out a pull request that an agent is fixing.
 - What is not a pull request gets a watcher too, whoever starts it: `gh run watch <id>
-  --exit-status` for a run, `scripts/wait_for.sh <command>` for a release, an installed version or
+  --exit-status` for a run, `scripts/capataz wait-for <command>` for a release, an installed version or
   a secret. Never ask the user to tell you when it is done.
 - On a failure, read the whole log. A cancelled or stuck run is a failure. Fix what the change
   broke. For a test that fails at times, see `playbooks/bug-fix.md`. Never turn off or loosen a

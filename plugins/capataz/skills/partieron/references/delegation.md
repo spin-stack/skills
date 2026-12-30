@@ -38,7 +38,7 @@ two that write code on a machine somebody is using. Agents that only read or rev
 build nor test, do not count.
 
 Memory runs out before processors do. Every build, suite and container goes through
-`scripts/heavy.sh`, which gives one turn at a time to all agents. Raise `HEAVY_SLOTS` in `rules.md`
+`scripts/capataz heavy`, which gives one turn at a time to all agents. Raise `HEAVY_SLOTS` in `rules.md`
 only when the free memory holds that many at `HEAVY_MEM` each. What starts databases or mutates
 code belongs in CI. Look at `free -g`, `df -h` and the running containers at each wave: test
 containers escape the limit, and the ones a dead suite left behind are yours to remove.
