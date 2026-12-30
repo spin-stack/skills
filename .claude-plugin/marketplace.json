@@ -1,6 +1,6 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "ci-tools",
+  "name": "spin-stack",
   "description": "CI/CD, code review, and editorial plugins",
   "owner": {
     "name": "spin-stack"
@@ -17,7 +17,7 @@
     },
     {
       "name": "test-audit",
-      "description": "Language-agnostic test value gate and audit: reject low-value or implementation-coupled tests at write time, and prune duplicative tests and the test-only production seams they keep alive",
+      "description": "Review and improve test value by finding low-value, implementation-coupled, or duplicative tests and their test-only production seams.",
       "author": {
         "name": "spin-stack"
       },
@@ -26,7 +26,7 @@
     },
     {
       "name": "test-performance",
-      "description": "Language-agnostic test-suite performance: measure wall time, import/startup cost, CPU, RSS, and heap growth, then fix the real hotspot without losing coverage",
+      "description": "Benchmark, diagnose, and optimize test-suite runtime, startup cost, CPU, RSS, and heap growth without losing coverage.",
       "author": {
         "name": "spin-stack"
       },
@@ -35,7 +35,7 @@
     },
     {
       "name": "gha-coverage-summary",
-      "description": "Add local coverage summaries and retained HTML artifacts to existing GitHub Actions test jobs without PR comments or external coverage services",
+      "description": "Add local test coverage summaries and retained HTML artifacts to existing GitHub Actions test jobs without PR comments or external coverage services.",
       "author": {
         "name": "spin-stack"
       },
@@ -53,7 +53,7 @@
     },
     {
       "name": "versions-review",
-      "description": "Say what every versions.yaml in a spin-stack checkout pins behind its upstream, propose one bump per entry across repositories with its verification, and apply the accepted ones as one PR per repository",
+      "description": "Say what every versions.yaml in a spin-stack checkout pins behind its upstream, propose one bump per entry across repositories with its verification, apply the accepted ones as one PR per repository, and roll a go-tools change out to every repository",
       "author": {
         "name": "spin-stack"
       },
@@ -71,7 +71,7 @@
     },
     {
       "name": "code-to-zero",
-      "description": "Reduce production code through verified, deletion-first refactoring while preserving observable behavior; existing tests remain unchanged as the oracle",
+      "description": "Reduce production code through verified, deletion-first refactoring while preserving observable behavior; use existing tests unchanged as the oracle.",
       "author": {
         "name": "spin-stack"
       },
@@ -80,7 +80,7 @@
     },
     {
       "name": "d2-diagrams",
-      "description": "Draw diagrams with D2 that read well where they are published: layout engine by the diagram's shape, classes, placed icons, a pinned D2 with the page's fonts, and a look at the render before calling it done",
+      "description": "Draw diagrams with D2 that read well where they are published: choose the layout engine for the diagram's shape, style with classes, place icons, render with a pinned D2 and the page's fonts, and look before calling it done; carries what was verified about D2 0.9.0.",
       "author": {
         "name": "spin-stack"
       },

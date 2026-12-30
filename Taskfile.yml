@@ -9,7 +9,7 @@ vars:
   CAPATAZ_GO: go1.27.3
   CAPATAZ_SUMS: plugins/capataz/skills/partieron/scripts/capataz.sums
   CAPATAZ_VERSION:
-    sh: jq -r .version plugins/capataz/.claude-plugin/plugin.json
+    sh: jq -r .version plugins/capataz/plugin.json
 
 tasks:
   setup:
@@ -68,7 +68,7 @@ tasks:
         url=https://github.com/spin-stack/skills/releases/download/capataz-v{{.CAPATAZ_VERSION}}/capataz.sums
         code=$(curl -sSL -o dist/capataz/released.sums -w '%{http_code}' "$url" || true)
         case $code in
-          200) diff dist/capataz/released.sums {{.CAPATAZ_SUMS}} || { echo "capataz {{.CAPATAZ_VERSION}} is released with another program: raise the version in both plugin.json" >&2; exit 1; } ;;
+          200) diff dist/capataz/released.sums {{.CAPATAZ_SUMS}} || { echo "capataz {{.CAPATAZ_VERSION}} is released with another program: raise the version in plugins/capataz/plugin.json" >&2; exit 1; } ;;
           404) ;;
           *) echo "could not ask whether capataz {{.CAPATAZ_VERSION}} is released ($code)" >&2 ;;
         esac
