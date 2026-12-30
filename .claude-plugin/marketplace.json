@@ -113,6 +113,15 @@
       },
       "category": "development",
       "source": "./plugins/once-and-only-once"
+    },
+    {
+      "name": "capataz",
+      "description": "Run a piece of work end to end as its owner: a playbook for each kind of task, briefs that hold for the agents, proof on the real thing, landing the pull requests, and status reports in plain words",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "productivity",
+      "source": "./plugins/capataz"
     }
   ]
 }
