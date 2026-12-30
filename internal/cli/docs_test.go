@@ -21,7 +21,7 @@ func TestTheSkillNamesEveryCommandAndOnlyCommands(t *testing.T) {
 
 	named := map[string]bool{}
 	call := regexp.MustCompile(`scripts/capataz ([a-z][a-z-]*)`)
-	err := filepath.WalkDir("../../skills/partieron", func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir("../../plugins/capataz/skills/partieron", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || !strings.HasSuffix(path, ".md") {
 			return err
 		}

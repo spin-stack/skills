@@ -28,7 +28,6 @@ tasks:
 
   capataz:test:
     desc: Format, vet and test capataz's program.
-    dir: plugins/capataz
     cmds:
       - test -z "$(gofmt -l .)"
       - go vet ./...
@@ -36,7 +35,6 @@ tasks:
 
   capataz:build:
     desc: Build capataz's program for every machine it runs on into dist/capataz, with its checksums. The same source gives the same bytes anywhere.
-    dir: plugins/capataz
     cmds:
       - rm -rf {{.ROOT_DIR}}/dist/capataz
       # CGO_ENABLED and the toolchain on the command, as spin's release builds have them: what the
@@ -45,7 +43,7 @@ tasks:
         cmd: >-
           CGO_ENABLED=0 GOTOOLCHAIN={{.CAPATAZ_GO}} GOOS={{splitList "_" .ITEM | first}} GOARCH={{splitList "_" .ITEM | last}}
           go build -trimpath -buildvcs=false
-          -ldflags "-s -w -buildid= -X github.com/spin-stack/skills/plugins/capataz/internal/cli.Version={{.CAPATAZ_VERSION}}"
+          -ldflags "-s -w -buildid= -X github.com/spin-stack/skills/internal/cli.Version={{.CAPATAZ_VERSION}}"
           -o {{.ROOT_DIR}}/dist/capataz/capataz_{{.ITEM}} ./cmd/capataz
       # Static: a Linux program with no interpreter and no dynamic section asks the machine for no
       # library. macOS has no such thing, and there the program links only the system's own.

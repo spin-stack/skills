@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/spin-stack/skills/plugins/capataz/internal/cli"
+	"github.com/spin-stack/skills/internal/cli"
 )
 
 func main() {
