@@ -85,3 +85,14 @@ func TestBranchAuditNeedsTheFetch(t *testing.T) {
 		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
+
+// The base is never a branch to delete, however it is named.
+func TestBranchAuditLeavesOutItsBase(t *testing.T) {
+	w := newAuditWorld(t)
+	repo := w.clone()
+	w.answer("gh", "[]")
+	stdout, _, code := w.run("branch-audit", "-b", "main", repo)
+	if want := "LAST\tAUTHOR\tPR\tVERDICT\tBRANCH\n"; stdout != want || code != 0 {
+		t.Errorf("exit %d\ngot:\n%s\nwant:\n%s", code, stdout, want)
+	}
+}
