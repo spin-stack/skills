@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -157,6 +158,11 @@ func freeGiB() (gib int, known bool) {
 func runHeavy(ctx context.Context, env *Env, command []string) error {
 	cmd := exec.Command(command[0], command[1:]...)
 	cmd.Env = append(os.Environ(), "HEAVY_HELD=1")
+	// A build or a suite writes more temporary files than anything else an agent starts.
+	if dir, moved, err := diskTemp(env); err == nil && moved {
+		fmt.Fprintf(env.Stderr, "heavy: %s is memory, temporary files go to %s\n", cmp.Or(env.Getenv("TMPDIR"), "/tmp"), dir)
+		cmd.Env = append(cmd.Env, "TMPDIR="+dir)
+	}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = env.Stdin, env.Stdout, env.Stderr
 	err := runChild(ctx, cmd)
 	var ended *exec.ExitError

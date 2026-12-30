@@ -69,8 +69,12 @@ After the conversation is summarized, read this file and the current playbook ag
 - **Build the tool.** More than a couple of similar edits, or a check you will repeat, is a script.
 - **Written twice, make it a check.** An instruction you repeat becomes a lint, a test or a script.
 - **Say what you did not check**, and label a claim measured, read, or guessed.
-- **Temporary files go on disk**, in a folder of your own outside the repository. `/tmp` is memory
-  on many machines, and filling it ends every session.
+- **Temporary files go on disk, never in a `/tmp` that is memory.** Filling it ends every session
+  on the machine. `scripts/capataz tmp` prints the folder to use: start with
+  `export TMPDIR=$(scripts/capataz tmp)` and give that folder to every agent. In Claude Code the
+  plugin also runs `scripts/capataz guard` before each command and each file written, and refuses
+  the ones that write under `/tmp` where it is memory. `scripts/capataz heavy` moves `TMPDIR` for
+  the command it runs. Elsewhere the rule is yours to keep.
 
 ## Deciding and asking
 

@@ -3,7 +3,8 @@
 This deletes things that no review can bring back.
 
 1. Measure: `df -h`, `free -g`, and the largest folders. Usual suspects: compiler and package caches,
-   containers and their volumes, worktrees, old logs. If `/tmp` is a `tmpfs`, files there use memory.
+   containers and their volumes, worktrees, old logs. If `/tmp` is a `tmpfs`, files there use memory:
+   empty it first, and move what writes there to the folder `scripts/capataz tmp` prints.
 2. For worktrees, run `scripts/capataz worktree-audit [-b origin/<base>] [repo]`. It only reads. Its last
    column is advice.
 3. Before removing one, make sure no agent or session uses it, and look at what it holds, ignored

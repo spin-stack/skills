@@ -94,7 +94,7 @@ func TestPreflight(t *testing.T) {
 		"standing orders": "Never merge on Friday.\nrepository rules: " + filepath.Join(tree, "AGENTS.md"),
 		"logins":          "✓ Logged in to github.com account ana\n- Token scopes: 'repo'\narn:aws:iam::1:user/ana",
 		"machine": "disk free: 199G on /home\ndisk free: 31G on /my disk\n" +
-			"/scratch is memory: put temporary files elsewhere, such as /var/tmp\ndocker containers running: 2",
+			"/scratch is memory: run export TMPDIR=$(scripts/capataz tmp), and set TMPDIR to that folder in the host's settings\ndocker containers running: 2",
 		"what the host allows without asking": filepath.Join(w.home, ".claude/settings.json") + ": mode default\n" +
 			"  allow Bash(gh pr merge:*)\n  allow Bash(git push:*)\n  deny Bash(gh repo delete:*)\n" +
 			filepath.Join(repo, ".claude/settings.json") + ": mode plan\n" +
