@@ -86,7 +86,7 @@ Most skills use the target repository's own tools. The extras:
   model CLI (`codex`, `claude`, `gemini`) for an independent council.
 - **d2-diagrams**: downloads a pinned, checksum-verified D2; `rsvg-convert` to check the render.
 - **capataz**: `gh`, `jq` and `python3` for its scripts; Linux with a systemd user session for the
-  memory limit in `heavy.sh`, which runs the command without it elsewhere.
+  memory limit in `heavy.sh`, which says so and runs the command without it elsewhere.
 - **versions-review**, **website-docs-sync**: Go, `gh`, `git` and [Task](https://taskfile.dev).
 
 ## Layout
