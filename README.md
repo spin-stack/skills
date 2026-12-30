@@ -12,8 +12,7 @@ writing. Every skill runs the same in both hosts, without MCP servers or host-sp
 | [test-audit](plugins/test-audit/skills/test-audit/SKILL.md) | A value bar for tests: gates new tests as they are written and audits suites for low-value, implementation-coupled or duplicated tests, and the test-only seams they keep alive. |
 | [test-performance](plugins/test-performance/skills/test-performance/SKILL.md) | Makes test suites faster and lighter: baseline wall time, startup cost, CPU, RSS and heap, fix the real hotspot, re-measure without losing coverage. Opt-in. |
 | [gha-coverage-summary](plugins/gha-coverage-summary/skills/gha-coverage-summary/SKILL.md) | Adds a coverage Job Summary and a retained HTML artifact to an existing GitHub Actions test job (Go, Vitest, Jest), with no PR comments or external services. |
-| [kiss-yagni-review](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md) | Reviews code for unnecessary complexity (KISS, YAGNI, Dave Cheney's principles) and hand-rolled code the standard library already covers. Reports only findings verified against the repository's own rules. |
-| [code-to-zero](plugins/code-to-zero/skills/code-to-zero/SKILL.md) | Deletion-first reduction of production code that keeps observable behavior; the existing tests are the oracle and are never touched. Opt-in. |
+| [kiss-yagni-review](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md) | Reviews a diff, some files or a package for unused code, idle layers, decisions written twice and hand-written code the standard library already has. Reports only findings checked against the code and the repository's own rules. Asked to delete or reduce, it makes the cuts on a branch, each one proven. It replaces `code-to-zero`, which is gone: uninstall that (`claude plugin uninstall code-to-zero@spin-stack`), install this, and ask it to reduce. |
 | [capataz](plugins/capataz/skills/partieron/SKILL.md) | Runs a piece of work end to end as its owner: a playbook for each kind of task, briefs for the agents, proof on the real thing, landing the PRs, and status reports in plain words. Needs no other plugin. Opt-in. |
 | [once-and-only-once](plugins/once-and-only-once/skills/once-and-only-once/SKILL.md) | A whole-repository campaign: every decision written once, every behavior tested once, slow paths made faster, each finding backed by a failing test or a surviving mutant. Delegates to the skills above. |
 | [ui-hill-climb](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) | Revamps a web UI by visual hill climbing: real browser screenshots each round, judged blind by reviewers from different model families, accepted only on pairwise wins and automated checks. Long and costly; opt-in. |
@@ -52,10 +51,11 @@ Ask in plain words, and the skill whose description matches loads itself:
 - "our CI takes 12 minutes per PR, find out why and how to cut it" (gha-optimize)
 - "audit the tests in pkg/storage for low-value or duplicated coverage" (test-audit)
 - "review the staged diff for overengineering" (kiss-yagni-review)
+- "cut internal/scan down to what is needed" (kiss-yagni-review, which then edits)
 
 Or invoke one by name: `/<plugin>:<plugin>` in Claude Code (`/gha-optimize:gha-optimize`),
 `$<plugin>` in Codex (`$gha-optimize`). capataz's skill has a name of its own:
-`/capataz:partieron`, `$partieron`. The opt-in skills (test-performance, code-to-zero,
+`/capataz:partieron`, `$partieron`. The opt-in skills (test-performance,
 ui-hill-climb, capataz) run only when invoked or asked for by name.
 
 ## Update

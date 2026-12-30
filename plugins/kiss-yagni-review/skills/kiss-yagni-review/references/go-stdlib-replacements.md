@@ -1,181 +1,138 @@
-# Go: code the standard library already wrote
+# Go: what the standard library already has
 
-Use this during the reuse pass (SKILL.md step 5). Each row is a pattern that shows up hand-rolled in reviews, the standard library call that deletes it, the Go version that introduced the call, and the `go fix` analyzer that finds it mechanically when one exists. "Version" is the minimum `go` directive in `go.mod`; `go vet`'s `stdversion` check (run by `go test` since Go 1.27) fails on a symbol newer than that directive, so check the directive before proposing a row.
+Only rows newer than Go 1.13, or with an edge that changes behavior. "Go" is the version that the
+module's `go` directive needs. `go vet`'s `stdversion` check, which `go test` runs since Go 1.27, fails
+on a call newer than the directive.
 
-Verify every row before proposing it: `go doc <pkg>.<Symbol>` confirms the API exists at the module's version, and the edge cases in the last column must match the hand-rolled code or be covered by a test you add.
-
-## Mechanical sweep first
-
-```bash
-go fix -diff ./...     # Go 1.26+: prints the modernizer rewrites as a unified diff, changes nothing; exits 1 when the diff is not empty
-go tool fix help       # analyzers in the installed toolchain
-go fix -diff -slicescontains -minmax ./...   # one or two analyzers only
-```
-
-Analyzers in Go 1.26: `any`, `fmtappendf`, `forvar`, `mapsloop`, `minmax`, `newexpr`, `omitzero`, `rangeint`, `reflecttypefor`, `slicescontains`, `slicessort`, `stditerators`, `stringsbuilder`, `stringscut`, `stringscutprefix`, `stringsseq`, `testingcontext`, `waitgroup` (renamed `waitgroupgo` in 1.27, which also adds `atomictypes`, `embedlit`, `slicesbackward` and drops `fmtappendf`). Each rewrite is a finding with evidence already attached; still read the diff, because `stringsseq` and `mapsloop` change allocation and ordering, not only shape.
-
-A repository's golangci-lint config may already run `exptostd`, `usetesting`, `intrange`, `copyloopvar`, `mirror`, `errorlint`, and `testifylint`; their findings belong in the same section of the report.
+"fix" marks what `go fix` rewrites by itself: `go tool fix help` lists the analyzers of the installed
+toolchain, and `go fix -<analyzer> -diff <packages>` runs one. It exits with 1 when there is a diff.
+How its output is reported is in `SKILL.md`, step 3.
 
 ## Slices, maps, comparison
 
-| Hand-rolled | Standard library | Version | Analyzer | Watch for |
-| --- | --- | --- | --- | --- |
-| `for` loop that returns true on `x == v` | `slices.Contains(s, v)` / `slices.ContainsFunc` | 1.21 | `slicescontains` | none |
-| loop finding an index | `slices.Index`, `slices.IndexFunc` | 1.21 | | |
-| `if a < b { m = a } else { m = b }` | `min(a, b)`, `max(a, b)` built-ins | 1.21 | `minmax` | NaN handling for floats |
-| `for k := range m { delete(m, k) }` | `clear(m)` | 1.21 | | also zeroes slice elements |
-| `sort.Slice(s, func(i, j int) bool { return s[i] < s[j] })` | `slices.Sort(s)`; `slices.SortFunc(s, cmp.Compare…)` | 1.21 | `slicessort` | `SortFunc` needs a `cmp`-style three-way function |
-| `sort.Slice` that must keep equal elements in order | `slices.SortStableFunc` | 1.21 | | |
-| manual binary search | `slices.BinarySearch`, `slices.BinarySearchFunc` | 1.21 | | input must be sorted |
-| dedupe adjacent after sort | `slices.Compact`, `slices.CompactFunc` | 1.21 | | sort first |
-| copy-then-modify of a slice | `slices.Clone`, `slices.Insert`, `slices.Delete`, `slices.Concat` (1.22) | 1.21 | | `Delete` zeroes the tail since 1.22 |
-| element-wise equality loop | `slices.Equal`, `maps.Equal`, `bytes.Equal` | 1.21 | | |
-| reverse loop with swap | `slices.Reverse` | 1.21 | | |
-| collect map keys into a slice, then sort | `slices.Sorted(maps.Keys(m))` | 1.23 | `mapsloop` | iterators, not slices: `maps.Keys` returns `iter.Seq` |
-| copy a map into another | `maps.Copy(dst, src)`, `maps.Clone` | 1.21 | `mapsloop` | |
-| `for i := 0; i < n; i++` with no other use of `i` | `for i := range n` | 1.22 | `rangeint` | |
-| `x := x` inside a loop body | delete it; loop variables are per-iteration | 1.22 | `forvar` | module's `go` directive must be ≥ 1.22 |
-| hand-written comparator for strings/ints | `cmp.Compare`, `cmp.Or` for first non-zero | 1.21, `Or` 1.22 | | |
-| hand-written generic `Ptr[T]` returning `&v` | `new(expr)` | 1.26 | `newexpr` | `k8s.io/utils/ptr` only when already a dependency |
-| `interface{}` | `any` | 1.18 | `any` | |
+| By hand | Use | Go | fix | Watch for |
+|---|---|---|---|---|
+| loop that returns true on `x == v` | `slices.Contains`, `slices.ContainsFunc` | 1.21 | `slicescontains` | |
+| loop that finds an index | `slices.Index`, `slices.IndexFunc` | 1.21 | | |
+| `if a < b { m = a } else { m = b }` | `min`, `max` | 1.21 | `minmax` | NaN in floats |
+| delete every key in a loop | `clear(m)` | 1.21 | | on a slice it zeroes the elements |
+| `sort.Slice` with `<` | `slices.Sort`, `slices.SortFunc` with `cmp.Compare` | 1.21 | `slicessort` | `SortFunc` takes a three-way comparison. Equal elements in order: `SortStableFunc` |
+| binary search | `slices.BinarySearch`, `BinarySearchFunc` | 1.21 | | sorted input |
+| drop repeated neighbors | `slices.Compact`, `CompactFunc` | 1.21 | | sort first |
+| copy, insert, delete, join | `slices.Clone`, `Insert`, `Delete`; `Concat` 1.22 | 1.21 | | `Delete` zeroes the tail since 1.22 |
+| compare element by element | `slices.Equal`, `maps.Equal` | 1.21 | | |
+| swap from both ends | `slices.Reverse` | 1.21 | | |
+| collect a map's keys and sort them | `slices.Sorted(maps.Keys(m))` | 1.23 | | `maps.Keys` returns an iterator. An empty map gives a nil slice |
+| copy a map into another | `maps.Copy`, `maps.Clone` | 1.21 | `mapsloop` | |
+| `for i := 0; i < n; i++` | `for i := range n` | 1.22 | `rangeint` | the body must assign neither `i` nor `n` |
+| `x := x` in a loop | delete it | 1.22 | `forvar` | |
+| first value that is not zero | `cmp.Or` | 1.22 | | it evaluates every argument |
+| a generic `Ptr[T]` that returns `&v` | `new(expr)` | 1.26 | `newexpr` | |
 
 ## Strings and bytes
 
-| Hand-rolled | Standard library | Version | Analyzer | Watch for |
-| --- | --- | --- | --- | --- |
-| `strings.Index` then two slicings | `strings.Cut(s, sep)` | 1.18 | `stringscut` | returns `found` |
-| `HasPrefix` then `TrimPrefix` | `strings.CutPrefix`, `CutSuffix` | 1.20 | `stringscutprefix` | |
-| `LastIndex` then slicing | `strings.CutLast`, `bytes.CutLast` | 1.27 | | |
-| `for _, l := range strings.Split(s, "\n")` | `for l := range strings.Lines(s)`; `SplitSeq`, `FieldsSeq` | 1.24 | `stringsseq` | `Lines` keeps the trailing newline on each line |
+| By hand | Use | Go | fix | Watch for |
+|---|---|---|---|---|
+| `Index` and two slicings | `strings.Cut` | 1.18 | `stringscut` | |
+| `HasPrefix` and `TrimPrefix` | `strings.CutPrefix`, `CutSuffix` | 1.20 | `stringscutprefix` | |
+| `LastIndex` and slicing | `strings.CutLast`, `bytes.CutLast` | 1.27 | | |
+| range over `strings.Split` or `Fields` | `strings.SplitSeq`, `FieldsSeq` | 1.24 | `stringsseq` | the same items as before |
+| range over the lines of a string | `strings.Lines` | 1.24 | | not the items of `Split(s, "\n")`: it keeps each newline, `"a\n"` gives 1 and not 2, `""` gives 0 and not 1 |
 | `s += piece` in a loop | `strings.Builder` | 1.10 | `stringsbuilder` | |
-| `[]byte(fmt.Sprintf(...))` | `fmt.Appendf` | 1.19 | `fmtappendf` (1.26 only) | |
-| manual line reader over `bufio.Reader.ReadString('\n')` with EOF juggling | `bufio.Scanner` and `sc.Err()` at the end | 1.1 | | 64 KiB default token limit: `sc.Buffer` |
-| chain of `strings.Replace` | `strings.NewReplacer(...).Replace` | 1.0 | | |
-| custom case-insensitive compare | `strings.EqualFold` | 1.0 | | |
-| custom `Fields` on whitespace | `strings.Fields`, `strings.FieldsFunc` | 1.0 | | |
-| byte-by-byte hex or base64 | `encoding/hex`, `encoding/base64` | 1.0 | | |
-| custom `Repeat`, `Title`, trimming | `strings.Repeat`, `TrimSpace`, `TrimFunc`, `cases` from `x/text` for titles | | | `strings.Title` is deprecated |
+| `[]byte(fmt.Sprintf(...))` | `fmt.Appendf(nil, ...)` | 1.19 | | |
+| lines from a `bufio.Reader`, with care for `io.EOF` | `bufio.Scanner`, `sc.Err()` at the end | 1.1 | | fails on a line over 64 KiB unless `sc.Buffer` raises it |
+| `strings.Title` | `cases.Title` in `golang.org/x/text` | | | deprecated since 1.18 |
 
 ## Errors
 
-| Hand-rolled | Standard library | Version | Analyzer | Watch for |
-| --- | --- | --- | --- | --- |
-| `fmt.Errorf("...: %v", err)` or `errors.New(err.Error() + ...)` | `fmt.Errorf("...: %w", err)` | 1.13 | `errorlint` (golangci) | `%w` with a pointer type whose value type implements `error` breaks `errors.Is` (vet `printf` in 1.27) |
-| `err == ErrX` or string matching on `err.Error()` | `errors.Is(err, ErrX)` | 1.13 | | |
-| `if e, ok := err.(*PathError)` through wrapping layers | `errors.As`; `errors.AsType[*PathError](err)` | 1.13; `AsType` 1.26 | | |
-| custom multi-error type | `errors.Join` | 1.20 | | `Is`/`As` traverse the joined errors |
-| `github.com/pkg/errors` for `Wrap`/`Cause` | `%w`, `errors.Is`, `errors.As`, `errors.Unwrap` | 1.13 | | stack traces are the one thing lost; keep the dependency only if callers read them |
-| error type with a single sentinel value and no fields | `var ErrX = errors.New(...)` | 1.0 | | |
-| `if err != nil` after every `Write` in a sequence | a small `errWriter` that records the first error (Cheney, Practical Go 7.1.2) or `bufio.Writer` with one `Flush` check | | | |
+| By hand | Use | Go | fix | Watch for |
+|---|---|---|---|---|
+| text match on `err.Error()`, `err == ErrX` | `errors.Is` | 1.13 | | |
+| `%v` or concatenation to add context | `%w` | 1.13 | | it makes the inner error part of the API. Wrapping a `*E` when `E` itself is the error breaks `errors.Is` (`go vet` reports it since 1.27) |
+| `err.(*PathError)`, `errors.As` with a variable | `errors.AsType[*PathError](err)` | 1.26 | `errorsastype` | `errors.As` before 1.26 |
+| a home-made list of errors | `errors.Join` | 1.20 | | |
+| `if err != nil` after each write in a row | a writer that keeps the first error, or `bufio.Writer` and one check of `Flush` | | | |
 
 ## Concurrency and lifecycle
 
-| Hand-rolled | Standard library | Version | Analyzer | Watch for |
-| --- | --- | --- | --- | --- |
-| `wg.Add(1); go func() { defer wg.Done(); ... }()` | `wg.Go(func() { ... })` | 1.25 | `waitgroup` / `waitgroupgo` | |
-| goroutines plus an error channel and a first-error dance | `golang.org/x/sync/errgroup` (`Group.Go`, `Wait`, `SetLimit`) when the dependency is present | | | returns the first error, cancels the derived context |
-| `sync.Mutex` + `bool` for "do once" | `sync.Once`; `sync.OnceValue`, `OnceFunc`, `OnceValues` | 1.0; 1.21 | | |
-| `sync.Mutex` guarding one `int64` or `bool` | `atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]` | 1.19 | `atomictypes` (1.27) | multi-field invariants still need the mutex |
-| `time.After` in a `select` loop | `time.NewTimer` + `Reset`, or `context.WithTimeout` | | | 1.23 made unreferenced timers collectable; the leak argument is gone, readability remains |
-| `signal.Notify` + channel + cancel plumbing | `signal.NotifyContext(ctx, os.Interrupt)` | 1.16 | | 1.26 reports the signal via `context.Cause` |
-| cancel-on-cleanup channels | `context.AfterFunc`, `context.WithCancelCause`, `context.WithoutCancel` | 1.21; 1.20; 1.21 | | |
-| custom semaphore with a buffered channel | `golang.org/x/sync/semaphore` or `errgroup.SetLimit` when present; the channel is fine when nothing else from `x/sync` is used | | | |
-| custom singleflight / request coalescing | `golang.org/x/sync/singleflight` | | | |
-| token-bucket rate limiter | `golang.org/x/time/rate` | | | |
-| custom pool of reusable buffers | `sync.Pool` | 1.3 | | |
-| custom worker pool started inside a library function | delete it; let the caller decide concurrency (Cheney, Zen of Go 8) | | | preserve an existing asynchronous contract |
+| By hand | Use | Go | fix | Watch for |
+|---|---|---|---|---|
+| `wg.Add(1)`, `go`, `defer wg.Done()` | `wg.Go` | 1.25 | `waitgroupgo` (`waitgroup` in 1.26) | |
+| goroutines, an error channel, first error wins | `errgroup` in `golang.org/x/sync` | | | cancels the derived context at the first error |
+| a mutex and a `bool` to do it once | `sync.OnceFunc`, `OnceValue`, `OnceValues` | 1.21 | | |
+| a mutex around one number or flag | `atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]` | 1.19 | | keep the mutex when two fields change together |
+| `atomic.AddInt64(&x, 1)` | `atomic.Int64` | 1.19 | `atomictypes` (1.27) | |
+| `signal.Notify`, a channel and a cancel | `signal.NotifyContext` | 1.16 | | `context.Cause` names the signal since 1.26 |
+| a goroutine that waits for a context to end | `context.AfterFunc` | 1.21 | | |
+| a context that must outlive its parent | `context.WithoutCancel` | 1.21 | | |
+| one flight for many equal requests, a token bucket | `singleflight` in `golang.org/x/sync`, `golang.org/x/time/rate` | | | |
 
-## Files, paths, I/O, OS
+## Files, processes
 
-| Hand-rolled | Standard library | Version | Analyzer | Watch for |
-| --- | --- | --- | --- | --- |
-| `ioutil.ReadFile`, `WriteFile`, `ReadAll`, `TempDir`, `Discard`, `NopCloser` | `os.ReadFile`, `os.WriteFile`, `io.ReadAll`, `os.MkdirTemp`, `io.Discard`, `io.NopCloser` | 1.16 | | |
-| `os.Open` + `defer Close` + `io.ReadAll` for a small file | `os.ReadFile` | 1.16 | | |
-| `filepath.Walk` with `os.FileInfo` | `filepath.WalkDir` (`fs.DirEntry`, no stat per file) | 1.16 | | |
-| string concatenation with `/` | `filepath.Join` (OS paths), `path.Join` (URLs, slash paths) | 1.0 | | `filepath.Clean` semantics |
-| manual `..` escape checks on user paths | `os.OpenRoot(dir)` then `root.Open`, `root.ReadFile`, `root.MkdirAll`, `root.WriteFile` | 1.24; more methods 1.25 | | |
-| reading `$HOME` | `os.UserHomeDir`, `os.UserConfigDir`, `os.UserCacheDir` | 1.12; 1.13; 1.11 | | |
-| hand-rolled `Getenv` with default | `cmp.Or(os.Getenv("X"), "default")` | 1.22 | | an empty-but-set variable is treated as unset |
-| byte counting around `io.Copy` | `io.Copy` returns the count; `io.CopyN`, `io.LimitReader`, `io.TeeReader`, `io.MultiWriter` | 1.0 | | |
-| custom `exec` with manual kill on timeout | `exec.CommandContext`; `cmd.Cancel`, `cmd.WaitDelay` | 1.7; 1.20 | | |
-| files shipped next to the binary | `embed` | 1.16 | | |
-| custom in-memory FS for tests | `testing/fstest.MapFS`, `fstest.TestFS` | 1.16 | | |
+| By hand | Use | Go | fix | Watch for |
+|---|---|---|---|---|
+| anything in `io/ioutil` | `os` and `io` | 1.16 | | `os.ReadDir` returns `DirEntry`, not `FileInfo` |
+| `filepath.Walk` | `filepath.WalkDir` | 1.16 | | |
+| checks for `..` in a path from outside | `os.OpenRoot` and the methods of `os.Root` | 1.24 | | `ReadFile`, `WriteFile` and `MkdirAll` since 1.25 |
+| an environment variable with a default | `cmp.Or(os.Getenv("X"), "default")` | 1.22 | | set and empty counts as not set |
+| `exec` with a timer that kills it | `exec.CommandContext`, `cmd.Cancel`, `cmd.WaitDelay` | 1.20 | | |
+| files that ship beside the program | `embed` | 1.16 | | |
+| a file system in memory for tests | `fstest.MapFS` | 1.16 | | |
 
-## HTTP, URLs, networking
+## HTTP and network
 
-| Hand-rolled | Standard library | Version | Analyzer | Watch for |
-| --- | --- | --- | --- | --- |
-| method switch and path splitting inside a handler | `http.ServeMux` patterns: `mux.HandleFunc("GET /items/{id}", h)`, `r.PathValue("id")` | 1.22 | | a router used only for this is a dependency to drop |
-| string concatenation into a URL | `net/url`: `url.Parse`, `URL.JoinPath`, `url.Values.Encode` | `JoinPath` 1.19 | | |
+| By hand | Use | Go | fix | Watch for |
+|---|---|---|---|---|
+| a switch on the method, splitting the path | `mux.HandleFunc("GET /items/{id}", h)`, `r.PathValue("id")` | 1.22 | | |
+| joining a URL with `+` | `URL.JoinPath`, `url.Values.Encode` | 1.19 | | `JoinPath` cleans `..` |
 | `host + ":" + port` | `net.JoinHostPort` | 1.0 | `hostport` | IPv6 |
-| string IP parsing and comparing | `net/netip.ParseAddr`, `Prefix.Contains`, `Prefix.Compare` (1.26) | 1.18 | | |
-| reading a response body without a limit | `http.MaxBytesReader`, `io.LimitReader` | 1.0 | | |
-| custom test HTTP server | `net/http/httptest.NewServer`, `NewRecorder`; `NewTestServer` (1.27) | | | |
-| hand-rolled CSRF origin check | `http.CrossOriginProtection` | 1.25 | | |
-| cookie, header, status helpers | `http.SetCookie`, `http.StatusText`, `http.Error`, `http.TimeoutHandler` | 1.0 | | |
+| IP addresses as strings or `net.IP` | `net/netip` | 1.18 | | |
+| a request body with no limit | `http.MaxBytesReader` | 1.0 | | |
+| a check of the origin against CSRF | `http.CrossOriginProtection` | 1.25 | | |
 
-## Encoding, time, logging, flags, randomness
+## Encoding, time, logging, randomness
 
-| Hand-rolled | Standard library | Version | Analyzer | Watch for |
-| --- | --- | --- | --- | --- |
-| `omitempty` plus `IsZero` checks for `time.Time` | `json:",omitzero"` | 1.24 | `omitzero` | |
-| custom JSON tokenizer or stricter decoding | `encoding/json/v2`, `encoding/json/jsontext` | 1.27 | | stricter defaults: rejects duplicate names and invalid UTF-8 |
+| By hand | Use | Go | fix | Watch for |
+|---|---|---|---|---|
+| leaving out a zero `time.Time` or struct in JSON | `json:",omitzero"` | 1.24 | `omitzero` | |
 | `reflect.TypeOf((*T)(nil)).Elem()` | `reflect.TypeFor[T]()` | 1.22 | `reflecttypefor` | |
-| custom duration parsing or printing | `time.ParseDuration`, `Duration.String`, `Duration.Round` | 1.0 | | |
-| custom date layouts for RFC formats | `time.RFC3339`, `time.DateOnly`, `time.DateTime`, `time.Kitchen` | `DateOnly` 1.20 | | |
-| custom logger with levels and key/value pairs | `log/slog`; `slog.DiscardHandler` (1.24), `slog.NewMultiHandler` (1.26) | 1.21 | | an entrenched `zap`/`logrus` is local style; do not churn it for one file |
-| custom flag parsing | `flag`; `spf13/cobra` + `pflag` when already a dependency | 1.0 | | |
-| `math/rand` with manual seeding | `math/rand/v2` (auto-seeded, `rand.N`, `rand.IntN`) | 1.22 | | |
-| random token from `crypto/rand` bytes + base32 | `crypto/rand.Text()` | 1.24 | | |
-| `golang.org/x/crypto/sha3`, `hkdf`, `pbkdf2` | `crypto/sha3`, `crypto/hkdf`, `crypto/pbkdf2` | 1.24 | | |
-| hand-rolled column alignment | `text/tabwriter` | 1.0 | | |
-| custom CSV splitting | `encoding/csv` | 1.0 | | quoting |
-| custom constant-time compare | `crypto/subtle.ConstantTimeCompare` | 1.0 | | |
+| a date layout spelled out | `time.DateOnly`, `time.DateTime` | 1.20 | | |
+| a home-made logger with levels and keys | `log/slog`; `slog.DiscardHandler` 1.24, `slog.NewMultiHandler` 1.26 | 1.21 | | a repository that uses `zap` everywhere keeps it |
+| `math/rand` with a seed from the clock | `math/rand/v2` | 1.22 | | a fixed seed in a test gives other numbers |
+| a random token from bytes | `crypto/rand.Text` | 1.24 | | |
 
 ## Tests
 
-| Hand-rolled | Standard library | Version | Analyzer | Watch for |
-| --- | --- | --- | --- | --- |
-| `os.MkdirTemp` + `defer os.RemoveAll` | `t.TempDir()` | 1.15 | `usetesting` (golangci) | |
-| save/restore of env vars | `t.Setenv` | 1.17 | `usetesting` | not with `t.Parallel` |
-| `os.Chdir` with a restore | `t.Chdir` | 1.24 | `usetesting` | |
-| `context.WithCancel(context.Background())` + `defer cancel()` | `t.Context()` | 1.24 | `testingcontext` | canceled before `t.Cleanup` runs |
-| `defer` teardown in test bodies | `t.Cleanup` | 1.14 | | |
-| `b.ResetTimer` + `for i := 0; i < b.N; i++` | `for b.Loop()` | 1.24 | | |
-| sleeps and polling to test timers and goroutines | `testing/synctest.Test`, `synctest.Wait`; `synctest.Sleep` (1.27) | 1.25 | | |
-| hand-written deep equality for structs | `reflect.DeepEqual`; `github.com/google/go-cmp/cmp.Diff` for readable diffs when present | | | `cmp` on unexported fields needs options |
-| hand-rolled `assertEqual` helpers | `testify/require` when the repo already uses it; otherwise `t.Fatalf` with `got`/`want` | | `testifylint` | match local style, do not introduce testify for one file |
+| By hand | Use | Go | fix | Watch for |
+|---|---|---|---|---|
+| a temporary folder and its removal | `t.TempDir` | 1.15 | | |
+| saving and restoring a variable | `t.Setenv` | 1.17 | | not with `t.Parallel` |
+| `os.Chdir` and back | `t.Chdir` | 1.24 | | not with `t.Parallel` |
+| `context.WithCancel` and `defer cancel()` | `t.Context` | 1.24 | `testingcontext` | canceled just before the `t.Cleanup` functions run |
+| `for i := 0; i < b.N; i++` | `for b.Loop()` | 1.24 | | |
+| sleeping until a goroutine or a timer is done | `synctest.Test`, `synctest.Wait`; `synctest.Sleep` 1.27 | 1.25 | | |
 
-## Dependencies the standard library has replaced
+## Dependencies to drop
 
-Running the pass in reverse. A direct dependency whose remaining uses fit the left column is deletable with `go mod tidy`:
+| Dependency | Use | Go |
+|---|---|---|
+| `github.com/pkg/errors` | `%w`, `errors.Is`, `errors.As`, unless somebody reads its stack traces | 1.13 |
+| `golang.org/x/exp/slices`, `maps`, `constraints`, `rand` | `slices`, `maps`, `cmp.Ordered`, `math/rand/v2`. `maps.Keys` in `x/exp` returned a slice | 1.21; `rand` 1.22; `maps.Keys` 1.23 |
+| `golang.org/x/crypto/sha3`, `hkdf`, `pbkdf2` | `crypto/sha3`, `crypto/hkdf`, `crypto/pbkdf2` | 1.24 |
+| `github.com/mitchellh/go-homedir` (archived) | `os.UserHomeDir` | 1.12 |
+| `gorilla/mux`, `chi`, `httprouter`, for the method and path only | `http.ServeMux`. Middleware chains and sub-routers are a reason to keep them | 1.22 |
+| `errgroup` with no error and no limit | `wg.Go` | 1.25 |
+| `gopkg.in/yaml.v3` (archived, its README says unmaintained) | `go.yaml.in/yaml/v3`, its successor in the YAML organization: the same functions under a new import path, security fixes only | 1.16 |
 
-| Dependency | Standard library since | Note |
-| --- | --- | --- |
-| `github.com/pkg/errors` | 1.13 | unless stack traces are read |
-| `golang.org/x/exp/slices`, `maps`, `constraints` | 1.21 (`slices`, `maps`, `cmp.Ordered`) | `exptostd` finds these |
-| `golang.org/x/net/context` | 1.7 | |
-| `golang.org/x/crypto/ed25519`, `sha3`, `hkdf`, `pbkdf2` | 1.13; 1.24 | |
-| `github.com/mitchellh/go-homedir` | 1.12 | `os.UserHomeDir` |
-| `gorilla/mux`, `chi`, `httprouter` used only for method + path params | 1.22 | middleware chains and sub-routers are still a reason to keep them |
-| `golang.org/x/sync/errgroup` with no error and no limit | 1.25 | `sync.WaitGroup.Go`; keep errgroup when errors or `SetLimit` are used |
-| `github.com/satori/go.uuid`, forks | | `github.com/google/uuid` when a UUID format is required; `crypto/rand.Text` for an opaque token |
-| `golang.org/x/exp/rand` | 1.22 | `math/rand/v2` |
-| `github.com/golang/protobuf` | | `google.golang.org/protobuf` |
+## Libraries worth a new dependency
 
-## Well-known libraries worth a dependency
+Where the standard library has nothing, and the code is easy to get wrong:
 
-Level 2 of the ladder is whatever `go.mod` already lists. Level 3, a new dependency, is justified only when it replaces non-trivial, error-prone code and the library is maintained, widely used, and small in API. These qualify when the standard library has no equivalent:
+- `golang.org/x/sync`, `x/time/rate`, `x/crypto` (`ssh`, `argon2`, `bcrypt`, `acme`), `x/net`, `x/term`,
+  `x/sys`, `x/mod/semver`, `x/text`. Not `x/exp`: it is unstable.
+- `github.com/google/go-cmp` for differences in tests, `github.com/spf13/cobra` for a program with
+  subcommands, `github.com/google/uuid`, `github.com/cenkalti/backoff/v5` for retries,
+  `github.com/prometheus/client_golang`.
+- YAML: `go.yaml.in/yaml/v4`, or `sigs.k8s.io/yaml` for types with JSON tags.
 
-- `golang.org/x/sync` (`errgroup`, `singleflight`, `semaphore`), `golang.org/x/time/rate`, `golang.org/x/crypto` (`ssh`, `bcrypt`, `argon2`, `acme`), `golang.org/x/net` (`http2`, `proxy`, `websocket` alternatives), `golang.org/x/term`, `golang.org/x/sys/unix`, `golang.org/x/mod/semver`, `golang.org/x/text`. `golang.org/x/exp` is not in this list: it is unstable, and most of what people import from it has graduated.
-- `github.com/google/go-cmp` for test diffs; `github.com/stretchr/testify` when the repository already asserts with it.
-- `github.com/spf13/cobra` and `pflag` for a CLI with subcommands; `flag` for one command.
-- `github.com/google/uuid`, `github.com/cenkalti/backoff/v5` for retry with jitter and budgets, `k8s.io/apimachinery/pkg/util/wait` and `k8s.io/utils` in a Kubernetes codebase that already depends on them.
-- `gopkg.in/yaml.v3` or `sigs.k8s.io/yaml`: the standard library has no YAML.
-- `github.com/prometheus/client_golang` for metrics exposition.
-
-Do not add a dependency for: a contains loop, a retry of three attempts with a fixed sleep, a `Ptr` helper, a set type over `map[T]struct{}`, string padding, or a one-field config loader. The copy is the smaller surface.
-
-## Other languages
-
-Apply the same question with that language's standard library before judging shape. Python: `pathlib`, `itertools`, `functools.cache`, `dataclasses`, `enum`, `collections.Counter`/`defaultdict`, `contextlib`, `statistics`, `shutil`, `subprocess.run`, `argparse`, `logging`, `json`, `tomllib` (3.11). TypeScript and JavaScript: `Array` and `Object` methods including `Object.groupBy`, `structuredClone`, `URL` and `URLSearchParams`, `AbortController`, `Intl`, `fetch`, `node:fs/promises`, `node:path`, `node:util.parseArgs`, `node:test`. Shell: `getopts`, parameter expansion, `mapfile`, `printf` before `sed`/`awk` pipelines for simple field handling.
+Before you name another, look at its repository: archived, last release, open security reports.

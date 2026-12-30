@@ -44,7 +44,7 @@
     },
     {
       "name": "kiss-yagni-review",
-      "description": "Review code for unnecessary complexity using KISS, YAGNI, and Dave Cheney’s design principles, replacing hand-rolled code with the standard library or well-known libraries, with findings verified against the repository’s own review rules",
+      "description": "Review a diff, some files or a package for unused code, idle layers, decisions written twice and hand-written code that the standard library already has, with every finding checked against the code and the repository's own rules; when asked, make the cuts too, one proven deletion at a time",
       "author": {
         "name": "spin-stack"
       },
@@ -68,15 +68,6 @@
       },
       "category": "development",
       "source": "./plugins/ui-hill-climb"
-    },
-    {
-      "name": "code-to-zero",
-      "description": "Reduce production code through verified, deletion-first refactoring while preserving observable behavior; use existing tests unchanged as the oracle.",
-      "author": {
-        "name": "spin-stack"
-      },
-      "category": "development",
-      "source": "./plugins/code-to-zero"
     },
     {
       "name": "d2-diagrams",
