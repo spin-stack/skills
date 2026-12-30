@@ -1,103 +1,72 @@
 # Report template
 
-Adapt this structure to the findings; do not invent findings to fill sections. Drop empty sections. Write in the user's language.
+Drop the sections that are empty. Do not look for findings to fill them.
 
 ```markdown
-# KISS + YAGNI review — [scope]
+# KISS + YAGNI review: [scope]
 
-**Findings:** [N blockers · N replacements · N should-fix · N optional] | nothing to fix · round [r]/3
-**Verdict:** compact as proposed | compact after correctness fixes | leave as-is
-**Risk tier:** low | medium | high, set by [files]
-**Surface removed:** [net lines, e.g. −86] · [N types, N files, N packages, N dependencies deleted]
-**Maintenance benefit:** [fewer concepts, clearer contract or ownership; one sentence]
-**Go version in force:** [go directive in go.mod, when Go is in scope; it bounds the replacements proposed]
+**Findings:** [N blockers · N replacements · N should-fix · N optional | nothing to fix] · round [r]
+**Verdict:** simplify as proposed | fix the blockers first | leave as it is
+**Tier:** low | medium | high, set by [files]
+**Net lines:** [−N] · [types, files, packages and dependencies that go]
+**Go version:** [the `go` directive, when Go is in scope]
 
 ## Blockers
-Correctness or safety issues that must be fixed before compacting.
-
 ### B1. [title] (`path:line`)
-- **Issue:**
-- **Why it blocks compacting:**
+- **What goes wrong:** [the input, and the wrong result]
 - **Fix:**
 
 ## Replacements
-Hand-rolled code the standard library or a present dependency already provides. Include `go fix -diff` output here when it applies.
-
 ### R1. [title] (`path:line`)
-- **Replaces with:** [exact call, package, minimum language version]
-- **Evidence:** [the hand-rolled block, and the analyzer or `go doc` that confirms the API]
-- **Edge cases checked:** [empty input, missing separator, trailing newline, nil map, ordering, allocation]
+- **Use:** [the exact call, and the version it needs]
+- **Edges compared:** [each one, and that it is the same]
 - **Net lines:** [−N]
-- **Verified:** [how the finding was re-derived; the test or command that proves the behavior after applying]
+- **Checked:** [ran | read], [what] · **After applying, run:** [command]
 - **Before / after:** [short sketch]
 
 ## Should-fix
-Real KISS/YAGNI wins inside scope.
-
 ### S1. [title] (`path:line`)
-- **Principle:** KISS | YAGNI | Cheney: [criterion] | correctness
-- **Evidence:** [callers, tests, contract, or control flow supporting the finding]
-- **Cost today:** [what the extra shape forces a reader or future change to carry]
-- **Smaller design:** [one or two sentences]
-- **Net lines:** [−N, or +N with the benefit stated]
-- **Verified:** [how the finding was re-derived; the test or command that proves the behavior after applying]
-- **Before / after:** [short sketch when local]
+- **Why:** [unused | layer | written twice | hard to follow | the Go criterion], and what it costs a reader
+- **Evidence:** [callers, tests, contract]
+- **Smaller design:** [a sentence or two, or a sketch]
+- **Net lines:** [−N, or +N and what it buys]
+- **Checked:** [ran | read], [what] · **After applying, run:** [command]
 
 ## Optional
-Lower-impact improvements with a concrete benefit, at most three or the cap `REVIEW.md` sets. Omit taste-only nits.
+[As in should-fix, shorter.]
 
-## Previous rounds (round 2 and 3 only)
-One line per earlier finding: `S1 fixed in <sha>` · `R2 still open` · `S3 declined: <author's reason>`.
+## Earlier rounds
+`S1 fixed in <sha>` · `R2 still open` · `S3 declined: <reason>`
 
-## Cheney checklist (Go)
-State each outcome, including "none found".
-- Package-level state / `init()`:
-- Goroutines (exit condition, trigger, completion observed):
-- Errors handled once, wrapped with `%w`:
-- Zero values that would remove a constructor or nil checks:
-- Nesting on the success path:
-- Signatures easy to misuse:
-
-## Requirements and limits
-- [current behavior and failure modes that must remain]
-- [assumptions, missing context, and verification gaps, including candidates dropped for uncertainty, one line each]
-- [how to verify before landing: the tests or commands from CLAUDE.md]
+## Go criteria
+[The outcome of each criterion marked * in dave-cheney.md, one line each.]
 
 ## Left alone on purpose
-- [thing that looks heavy but is required, and why]
-- [copy kept instead of a new dependency, and why the dependency would not pay for itself]
-- [shape REVIEW.md marks as intended, or a previous round's author declined with a reason]
+- [what looks heavy and is needed, and why]
+- [what `REVIEW.md` calls intended, or the author declined]
 
-## Apply order
-1. Fix correctness blockers
-2. Replace hand-rolled code with the standard library or a present dependency; `go mod tidy` when a dependency falls out
-3. Delete paths / params / types proven unnecessary
-4. Flatten control flow
-5. Inline wrappers
-6. Extract helpers when they clarify a current concept
+## Limits
+- [what the code must keep doing, as you understood it]
+- [what you could not check, and the candidates dropped for doubt]
+
+## Order
+[Blockers, then deletions and replacements, then the rest.]
 ```
 
-## Example findings
+## Example
 
 ```markdown
-### R1. Hand-rolled line counter and membership loop (`internal/scan/scan.go:31`)
-- **Replaces with:** `bufio.Scanner` with one `sc.Err()` check; `slices.Contains(allowed, name)` (Go 1.21)
-- **Evidence:** `go fix -diff ./internal/scan` reports `slicescontains` on line 52. The `bufio.Reader` loop at line 31 checks `err` on every `ReadString` and counts the last line only when the file ends in a newline; `TestCount_NoTrailingNewline` does not exist.
-- **Edge cases checked:** empty file (0 lines in both), file without trailing newline (hand-rolled: n−1, Scanner: n). The Scanner result is the correct one; added as a test.
-- **Net lines:** −19
-- **Verified:** re-read `scan.go:31-52` against `TestCount*`; `go test ./internal/scan` passes with the replacement and the new trailing-newline case.
-- **Before / after:**
-  - Before — 14-line `ReadString('\n')` loop with `io.EOF` handling, plus a 7-line `for _, a := range allowed` loop
-  - After — `for sc.Scan() { lines++ }; return lines, sc.Err()` and `slices.Contains(allowed, name)`
+### R1. Sorted map keys by hand (`internal/scan/scan.go:31`)
+- **Use:** `slices.Sorted(maps.Keys(m))`, Go 1.23. The module is on 1.25.
+- **Edges compared:** nil map and empty map: both give a nil slice, as the loop does.
+- **Net lines:** −2, imports included
+- **Checked:** ran, `go test ./internal/scan` in a worktree · **After applying, run:** `go test ./internal/scan`
+- **Before / after:** a `for k := range m { keys = append(keys, k) }` and `sort.Strings(keys)`, against one call
 
-### S1. Strategy stack for a single email send (`notify/service.py:18`)
-- **Principle:** YAGNI + KISS
-- **Evidence:** all callers send email; the factory has no other registration, external contract, or lifecycle responsibility.
-- **Cost today:** reader must learn INotifier, EmailNotifier, and a factory to follow one `send_welcome` call
-- **Smaller design:** `send_welcome_email(user)` that calls the mailer. Add SMS when a second channel exists.
-- **Net lines:** −41, one interface and one factory class deleted
-- **Verified:** `grep -rn NotifierFactory` finds the one call site; `pytest tests/notify` covers `send_welcome` and passes with the direct call.
-- **Before / after:**
-  - Before — `NotifierFactory.create(channel).send(template, user)`
-  - After — `mailer.send(to=user.email, template="welcome")`
+### S1. A factory for the one mail we send (`notify/service.py:18`)
+- **Why:** layer. To follow one `send_welcome` call a reader learns an interface, a class and a factory.
+- **Evidence:** `grep -rn NotifierFactory` finds one call site. No other channel is registered, and the package is not imported elsewhere.
+- **Smaller design:** `mailer.send(to=user.email, template="welcome")` in `send_welcome`
+- **Net lines:** −41, one interface and one factory
+- **Checked:** ran, `pytest tests/notify` in a worktree · **After applying, run:** `pytest tests/notify`
 ```
