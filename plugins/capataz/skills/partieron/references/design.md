@@ -27,6 +27,21 @@ endpoint that others will use.
 - Can an operator see it? A setting the system needs lives in a file under version control. The
   program checks it and names what is missing. It does not change the host silently.
 
+## When the order of events is the risk
+
+Optional, and rarely worth it: use it when several processes change the same state, messages can be
+lost or come late, and a mistake loses data. Check a small model before you write the code.
+
+1. Write a TLA+ model of one item and one of each process, with the rules read from the code, not from
+   its documents. Every loss, restart and late message is a step of its own, with a limit on how many.
+2. Write two to four rules that must always hold. "Nobody waits for ever" is one people forget.
+3. Prove that the model can fail. Take out a rule that fixed a known bug: the checker (TLC) must find that
+   bug again. If it does not, the model is wrong, not the code safe.
+4. Each path it finds is a suspicion until a test of the real code fails on it. Then ask whether the
+   behavior was chosen: look for a test or a note that says so.
+
+Report what the model leaves out. It proves nothing about that, or about code that differs from it.
+
 ## Competing designs
 
 For a costly choice that is hard to undo, start two or three agents on the same brief, each in its
