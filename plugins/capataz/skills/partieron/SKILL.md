@@ -91,8 +91,9 @@ run record in the user's own words.
   while it waits. Ask once: do not repeat an unanswered question at each event.
 - **The user's yes and the host's are two things.** The program you run in can refuse a command
   the user allowed. `scripts/preflight.sh` shows what it lets through. If a merge or a push that
-  the run needs is not there, give the user the exact rule to add before they leave. Never go
-  around a refusal: say at once what it blocks.
+  the run needs is not there, give the user the exact rule to add before they leave (in Claude
+  Code, `Bash(gh pr merge:*)` under `permissions.allow`). Never go around a refusal: say at once
+  what it blocks.
 - **An order that outlasts the run gets written where the next run reads it.** About this
   repository: its `AGENTS.md`, by pull request, the day it is given, and fix what there contradicts
   it. About how the user works with you anywhere: offer once to add it, in their words and with

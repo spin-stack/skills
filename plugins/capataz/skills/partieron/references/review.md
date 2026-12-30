@@ -31,8 +31,8 @@ Shipping beats one more round.
 - **A small finding or a missing test on the lines the change touches** is fixed in the same change,
   in one round, with no new review of the whole.
 - **The rest** is one issue, if it is a fault that was there before and no issue has it yet.
-- After the first whole review, review only the fixes that blocked. A third round needs the user's
-  word.
+- After the first whole review, review only the fixes of what blocked, each time one blocks. That
+  needs nobody's word. A second review of the whole change does.
 
 ## A change somebody else wrote
 
