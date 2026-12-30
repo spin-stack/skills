@@ -18,7 +18,6 @@ writing. Every skill runs the same in both hosts, without MCP servers or host-sp
 | [once-and-only-once](plugins/once-and-only-once/skills/once-and-only-once/SKILL.md) | A whole-repository campaign: every decision written once, every behavior tested once, slow paths made faster, each finding backed by a failing test or a surviving mutant. Delegates to the skills above. |
 | [ui-hill-climb](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) | Revamps a web UI by visual hill climbing: real browser screenshots each round, judged blind by reviewers from different model families, accepted only on pairwise wins and automated checks. Long and costly; opt-in. |
 | [d2-diagrams](plugins/d2-diagrams/skills/d2-diagrams/SKILL.md) | Draws D2 diagrams that read well where they are published: layout engine chosen by shape, styles as classes, a pinned D2, and a look at the render before calling it done. |
-| [editorial-council](plugins/editorial-council/skills/editorial-council/SKILL.md) | Reviews, edits or drafts articles and posts against the project's style guide, checks material claims, and reports what remains unverified. |
 
 Two plugins only work inside a [spin-stack](https://github.com/spin-stack) checkout:
 
