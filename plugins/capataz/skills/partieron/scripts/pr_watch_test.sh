@@ -9,6 +9,7 @@ mkdir "$dir/bin"
 cat > "$dir/bin/gh" <<'G'
 #!/usr/bin/env bash
 case "$1 $2" in
+  "pr list") key=list ;;
   "run list") key=$4 ;; # run list --branch <name>
   *) key=$2-$3 ;;       # pr checks <number>, pr view <number>
 esac
@@ -88,6 +89,10 @@ expect one-green-one-red 1 $'#7 GREEN\n#8 FAILED test' 7 8
 gh_says checks-7 "$pass"; gh_says view-7 "$merged" '!merged is not read again'
 gh_says checks-8 "$going" "$going" "$pass"; gh_says view-8 "$clean"
 expect merged-is-dropped 0 $'#7 MERGED\n#8 WAITING 1 of 2 checks\n#8 GREEN' 7 8
+
+# The open pull requests of the user, read on each round. One that leaves the list was merged or closed.
+gh_says list '[]' '[{"number":7}]' '[]'; gh_says checks-7 "$going"; gh_says view-7 "$clean" "$merged"
+expect mine 0 $'#7 WAITING 1 of 2 checks\n#7 MERGED' --mine
 
 # A branch: the newest run of each workflow, never the runs of a fork's branch of the same name.
 gh_says main "[$(run CI completed failure 01),$(run CI completed success 02),$(run Nightly completed failure 03 schedule)]"
