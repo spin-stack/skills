@@ -101,6 +101,9 @@ func Main(ctx context.Context, env *Env, args []string) int {
 			fmt.Fprintln(env.Stderr, exit.Text)
 		}
 		return exit.Code
+	case ctx.Err() != nil:
+		// Interrupted: the status a shell gives a program that Ctrl-C ended.
+		return 130
 	default:
 		// What cobra refuses (an unknown flag, a missing argument) is a usage error.
 		fmt.Fprintln(env.Stderr, "capataz:", err)
