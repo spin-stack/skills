@@ -1,0 +1,54 @@
+# How a program reaches a machine and is checked before it runs. It is also the check of a new D2
+# pin: render it with the new version and look before raising the version in scripts/render.sh.
+#
+#   scripts/render.sh examples/release.d2 <a folder outside the skill>/release.svg --width 960
+#
+# D2 0.12.1 draws it 870 x 526, where 0.9.0 and 0.10.0 drew it 1106 x 617.
+vars: {
+  d2-config: {
+    layout-engine: tala
+  }
+}
+
+# One class for each kind of thing, each fill with its own dark text, so that it reads on a light
+# page and on a dark one. A diagram's classes go in a file of their own, _style.d2, as soon as two
+# diagrams share them.
+classes: {
+  group: {
+    style: {fill: "#FFFFFF"; stroke: "#CBD5E1"; font-color: "#0F172A"; border-radius: 16; stroke-width: 1; font-size: 18; bold: true}
+  }
+  step: {
+    style: {fill: "#EEF2FF"; stroke: "#6366F1"; font-color: "#312E81"; border-radius: 10; stroke-width: 2}
+  }
+  external: {
+    style: {fill: "#F8FAFC"; stroke: "#94A3B8"; font-color: "#334155"; border-radius: 10; stroke-width: 2; stroke-dash: 4}
+  }
+  refused: {
+    style: {fill: "#FEF2F2"; stroke: "#EF4444"; font-color: "#7F1D1D"; border-radius: 10; stroke-width: 2}
+  }
+}
+(** -> **)[*].style: {stroke: "#64748B"; font-color: "#334155"; stroke-width: 2}
+
+direction: right
+
+ci: "CI, from main only" {
+  class: group
+  direction: down
+  build: "Build\nthe same bytes\non any machine" {class: step}
+  sums: "Checksums\ncommitted with\nthe plugin" {class: step}
+  release: "Release\none program for\neach machine" {class: external}
+  build -> sums: "must match"
+  sums -> release: "publish"
+}
+
+machine: "The user's machine" {
+  class: group
+  direction: right
+  launcher: "Launcher\ndownloads it, reads\nits checksum" {class: step}
+  run: "The program runs" {class: step}
+  refuse: "Not run" {class: refused}
+  launcher -> run: "matches"
+  launcher -> refuse: "differs"
+}
+
+ci.release -> machine.launcher
