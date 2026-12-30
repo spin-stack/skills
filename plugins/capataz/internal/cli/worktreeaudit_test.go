@@ -271,3 +271,23 @@ func TestProjectName(t *testing.T) {
 		}
 	}
 }
+
+// A worktree that git cannot read may hold anything: the table must not say it can go.
+func TestWorktreeAuditKeepsWhatItCannotRead(t *testing.T) {
+	w := newAuditWorld(t)
+	repo := w.clone()
+	tree := filepath.Join(filepath.Dir(repo), "tree")
+	w.git(repo, "worktree", "add", "-q", tree)
+	if err := os.WriteFile(filepath.Join(repo, ".git", "worktrees", "tree", "index"), []byte("broken"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	w.answer("du", "4.0K\t"+tree+"\n")
+	w.answer("gh", "[]")
+
+	stdout, _, code := w.run("worktree-audit", repo)
+	want := "SIZE\tUNSAVED\tELSEWHERE\tMERGED\tPR\tUSED\tVERDICT\tWORKTREE\n" +
+		"4.0K\t?\tyes\tyes\t-\t-\tkeep: git status failed here\t" + tree + "\n"
+	if stdout != want || code != 0 {
+		t.Errorf("exit %d\ngot:\n%s\nwant:\n%s", code, stdout, want)
+	}
+}

@@ -103,7 +103,9 @@ func auditWorktree(ctx context.Context, env *Env, path, base string, prs map[str
 	row.pr = pr.String()
 
 	changed, untracked := 0, 0
-	for line := range strings.Lines(git("-C", path, "status", "--porcelain")) {
+	status, statusErr := gitText(ctx, env, "-C", path, "status", "--porcelain")
+	row.complaints += complaint(statusErr)
+	for line := range strings.Lines(status) {
 		if strings.HasPrefix(line, "??") {
 			untracked++
 		} else {
@@ -111,6 +113,10 @@ func auditWorktree(ctx context.Context, env *Env, path, base string, prs map[str
 		}
 	}
 	row.unsaved = fmt.Sprintf("%d+%d", changed, untracked)
+	if statusErr != nil {
+		// Nothing is known about its files, so nothing says it may go.
+		row.unsaved = "?"
+	}
 
 	remotes, _ := gitText(ctx, env, "branch", "-r", "--contains", head)
 	_, err := gitText(ctx, env, "merge-base", "--is-ancestor", head, base)
@@ -119,6 +125,8 @@ func auditWorktree(ctx context.Context, env *Env, path, base string, prs map[str
 	row.elsewhere, row.merged = yesNo(elsewhere), yesNo(merged)
 
 	switch {
+	case statusErr != nil:
+		row.verdict = "keep: git status failed here"
 	case changed+untracked > 0:
 		row.verdict = "keep: unsaved files"
 	case pr.State == "OPEN":

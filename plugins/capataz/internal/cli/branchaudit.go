@@ -64,7 +64,7 @@ func branchAudit(ctx context.Context, env *Env, base string, args []string) erro
 	var rows []string
 	for line := range strings.Lines(refs) {
 		ref, rest, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "\t")
-		if ref == "origin" || ref == "origin/HEAD" || ref == base {
+		if ref == "origin" || ref == "origin/HEAD" || ref == base || ref == "origin/"+base {
 			continue
 		}
 		branch := strings.TrimPrefix(ref, "origin/")
