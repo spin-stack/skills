@@ -241,7 +241,7 @@ func TestWorktreeAuditWithoutForgeOrTranscripts(t *testing.T) {
 func TestAuditsRefuse(t *testing.T) {
 	w := newAuditWorld(t)
 	repo, plain := w.clone(), auditTemp(t)
-	for _, command := range []string{"worktree-audit"} {
+	for _, command := range []string{"worktree-audit", "branch-audit"} {
 		for _, c := range []struct {
 			name   string
 			args   []string
