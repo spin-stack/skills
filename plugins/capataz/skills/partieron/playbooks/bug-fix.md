@@ -2,11 +2,13 @@
 
 Every line that ships traces to something you saw happen.
 
-1. **See it fail**, where the user saw it (`references/surfaces.md`). For CI, read the whole job log
+1. **See it fail**, where the user saw it (`references/surfaces.md`), on the current main: fetch first. For CI, read the whole job log
    and its artifacts: a summary often hides the real failure. If it will not fail, tighten the
    conditions or add logging until it does.
 2. **Halve the search.** List the possible causes and run what rules out most of them. Check when it
-   last worked. Go on until one is left, and see that mechanism at work.
+   last worked. Go on until one is left, and see that mechanism at work. When the behavior belongs
+   to somebody else's software, search its source, its issues and the web before you call it
+   unknown. "We do not know why" is not where a diagnosis ends.
 3. **Name the first wrong decision** (`file:line`). Ask whether the state that broke is allowed. If
    it is not, a check here hides the bug: find what produced it.
 4. **Commit a test that fails for that reason**, then the fix in its own commit. Run the test before

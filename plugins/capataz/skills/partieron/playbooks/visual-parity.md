@@ -11,5 +11,6 @@ The baseline is the specification. A difference is decided by comparing images, 
 5. When a design guide and the product must agree, the check that compares them runs in CI.
    Without it they drift apart.
 
-To make a UI better, not equal, use `ui-hill-climb` from this marketplace.
+To make a UI better, not equal: `playbooks/prototype.md` first, until the user has approved a
+direction. Then `ui-hill-climb` from this marketplace can spread it.
 Then `playbooks/landing.md`. **Report:** what matches, what does not and why, and the images.

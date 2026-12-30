@@ -14,13 +14,32 @@ Add the points that fit:
 - Every path to the same data keeps the same check. Look for the one that lost it.
 - A large deletion: conditions whose surviving side is the wrong one, tests deleted whose behavior
   still exists, code that only the deleted code used.
-- Two versions running together during an update, and data written by the version before.
+- Two versions running together during an update, and data written by the version before. Leave
+  this out when nobody runs the old one.
 - Tests that still pass when the behavior is broken: a fixture that no longer reaches the case, a
   match on text, an expected value computed by the code under test.
 - Bugs next to the change that were there before. They get an issue and do not block.
 
-Rerun each finding's command yourself. Fix what fails and breaks the intent. Ask for a second
-review when the fixes are large, and only of the fixes when they are small.
+Rerun each finding's command yourself.
+
+## When to stop
+
+Shipping beats one more round.
+
+- **What blocks:** a bug a user would hit, a way around a security check, or something that worked
+  on main and does not now. Fix it before the change lands.
+- **A small finding or a missing test on the lines the change touches** is fixed in the same change,
+  in one round, with no new review of the whole.
+- **The rest** is one issue, if it is a fault that was there before and no issue has it yet.
+- After the first whole review, review only the fixes that blocked. A third round needs the user's
+  word.
+
+## A change somebody else wrote
+
+When the request is to review a pull request: read its description and every commit, run its checks
+and its scripts yourself, and give the same answer as the brief above asks for. Hold what it claims
+(counts, measurements, "tested") against a run of your own. Post the review only if the user asks
+you to, and leave out of a public comment what you learned from private work.
 
 For needless complexity use the `kiss-yagni-review` skill, and for the worth of tests `test-audit`,
 both from this marketplace, if they are installed.

@@ -5,6 +5,10 @@
 Start an agent for work that is independent, bulky to read, or better judged by someone who did
 not write it. Do a handful of commands yourself. One feature or one migration has one owner.
 
+**Read the thing yourself before you hand it over.** Say in the brief what is wrong with it and
+what you expect in its place. A brief that only passes the request on gets back the laziest
+reading of it, such as the same work split in more pieces.
+
 ## The brief
 
 ```
@@ -14,8 +18,8 @@ Then read <run folder>/rules.md.                        (when the run has one)
 Goal: <what the user gets from this, one sentence>
 Task: <the exact slice; files; what is out of scope>
 Place: <worktree, branch, folder for temporary files>
-Allowed: <push? pull request? issues? downloads? agents?>
-Known: <what was tried or ruled out, decisions in force>
+Allowed: <push? pull request? issues? downloads? agents? wait for CI?>
+Known: <what was tried or ruled out, decisions in force, what is wrong today>
 Done when: <commands and the result each must give>
 ```
 
@@ -24,14 +28,20 @@ Done when: <commands and the result each must give>
   who pushes, who merges, or where to write.
 - Point at files, do not paste them.
 - What two briefs would repeat (toolchain, commit trailers, gates, limits of this machine) goes
-  once in `rules.md` in the run folder.
+  once in `rules.md` in the run folder. A way around a fault of the repository that is written
+  there twice is a bug in the repository: fix it.
 
 ## How many
 
-Start with two at a time on a machine somebody is using, and more only when the user says so or the
-extra ones neither build nor test. Memory runs out before processors do. Every build, suite and
-container goes through `scripts/heavy.sh`, one at a time for all agents. What starts databases or
-mutates code belongs in CI. Look at `free -g`, `df -h` and the running containers at each wave.
+The number the user gives is the number to keep busy, not only a ceiling. Without one, start with
+two that write code on a machine somebody is using. Agents that only read or review, and neither
+build nor test, do not count.
+
+Memory runs out before processors do. Every build, suite and container goes through
+`scripts/heavy.sh`, which gives one turn at a time to all agents. Raise `HEAVY_SLOTS` in `rules.md`
+only when the free memory holds that many at `HEAVY_MEM` each. What starts databases or mutates
+code belongs in CI. Look at `free -g`, `df -h` and the running containers at each wave: test
+containers escape the limit, and the ones a dead suite left behind are yours to remove.
 
 ## Keeping them apart
 
@@ -45,11 +55,10 @@ mutates code belongs in CI. Look at `free -g`, `df -h` and the running container
 
 ## Models
 
-If the session's rules assign a model to a role, use it. The role names are `feature, refactoring`,
-`bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`, `arena runners`, `arena cross-judge
-pool`, `interrogate reviewers` and `swarm workers`. Otherwise use the session's model. Raise the
-reasoning effort for the subtlest work, and lower it for mechanical edits. If a model is refused,
-use the session's and say so. For a second opinion prefer another vendor's model if there is one.
+If the session's rules name a model for a kind of work (writing code, review, mechanical edits,
+prose), use it. Otherwise use the session's model. Raise the reasoning effort for the subtlest
+work, and lower it for mechanical edits. If a model is refused, use the session's and say so. For a
+second opinion prefer another vendor's model if there is one.
 
 ## While they run
 
@@ -59,6 +68,7 @@ use the session's and say so. For a second opinion prefer another vendor's model
   new for longer than its kind usually takes is stuck: replace it.
 - Give a follow-up to a fresh agent with the original brief and the last report. Resume the old one
   only when it holds uncommitted work or a running process.
+- An agent's notice that it still waits is not news for the user. Do not pass it on.
 
 ## When one returns
 

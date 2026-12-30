@@ -2,7 +2,8 @@
 
 1. **Say what the user will see or be able to do**, and what is left out. Look at the real product,
    not at a mock-up or a guide that may be out of date.
-2. Trace the code it touches. If it is large, `playbooks/plan.md` comes first.
+2. Trace the code it touches, and look at how a product that already does this solved it. If it is
+   large, `playbooks/plan.md` comes first.
 3. Choose the shape (`references/design.md`). If the doubt is how it feels, `playbooks/prototype.md`.
 4. Order the work: what all else needs first, then what can go in parallel on different files.
    Prefer one owner when the parts share code.
