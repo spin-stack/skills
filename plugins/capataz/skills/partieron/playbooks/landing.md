@@ -8,7 +8,7 @@ merge method, required checks, trailers.
 1. Build and run the checks for what you touched before pushing. A branch that does not compile
    costs a whole CI round. If that takes more than about ten minutes here, or needs what this
    machine lacks, push and let CI do it.
-2. Read the diff against the current base, and clean it (`worker.md`, How you change code, step 7).
+2. Read the diff against the current base, and clean it (`worker.md`, "Read your diff before the last commit").
    If it adds comments, run `playbooks/no-comments.md` over it. Say in the pull request how many went
    and what was flagged.
 3. When the change needs an independent review (`references/review.md`), review the local commits

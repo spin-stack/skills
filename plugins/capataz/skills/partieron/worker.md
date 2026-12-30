@@ -38,7 +38,11 @@ landing, go only if you may push.
    the code under test. Do not loosen a test to make it pass.
 6. **Two failed fixes mean a wrong assumption.** Write down the sentence both relied on and test it
    before a third.
-7. **Read your diff before the last commit.** Remove narration, needless checks, casts that silence
+7. **One fact, one place.** Do not write a version, a list, a default or a rule a second time: read
+   it from where it lives or point to it. If you find two copies, delete one in this change.
+8. **A tool says what it could not do.** A script or a check you write reports what it could not
+   read as unread and fails. It never leaves that out, and never prints a number it did not measure.
+9. **Read your diff before the last commit.** Remove narration, needless checks, casts that silence
    the compiler, and anything unlike the code around it. A comment stays only if the code cannot say
    it: rename or reshape first. Never delete one that a tool reads, such as `nolint` or a build tag.
 
