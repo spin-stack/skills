@@ -1,4 +1,4 @@
-module github.com/spin-stack/skills/plugins/capataz
+module github.com/spin-stack/skills
 
 go 1.27.3
 

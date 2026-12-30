@@ -18,7 +18,7 @@ const program = "#!/bin/sh\necho ran \"$@\"\n"
 func skill(t *testing.T, sum, served string) (launcher string, env []string) {
 	t.Helper()
 	dir := t.TempDir()
-	src, err := os.ReadFile("../../skills/partieron/scripts/capataz")
+	src, err := os.ReadFile("../../plugins/capataz/skills/partieron/scripts/capataz")
 	if err != nil {
 		t.Fatal(err)
 	}

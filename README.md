@@ -89,7 +89,7 @@ Most skills use the target repository's own tools. The extras:
   first call downloads from this repository's releases with `curl`, for Linux or macOS, and checks
   against the checksums in the plugin. Linux with a systemd user session for the memory limit in
   `capataz heavy`, which says so and runs the command without it elsewhere. To change the program
-  (`plugins/capataz/`, Go): `task capataz:test`, raise the version in both manifests, then
+  (`cmd/capataz` and `internal/`, Go): `task capataz:test`, raise the version in both manifests, then
   `task capataz:sums` and commit the checksums.
 - **versions-review**, **website-docs-sync**: Go, `gh`, `git` and [Task](https://taskfile.dev).
 
