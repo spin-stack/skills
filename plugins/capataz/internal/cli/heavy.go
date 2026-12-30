@@ -77,8 +77,13 @@ func heavy(ctx context.Context, env *Env, command []string) error {
 
 	run := append([]string{"nice", "-n", "19"}, command...)
 	scope := []string{"systemd-run", "--user", "--scope", "--quiet", "--collect"}
-	if _, err := env.Run(ctx, scope[0], append(scope[1:], "--", "true")...); err == nil {
-		limit := []string{"-p", fmt.Sprintf("MemoryMax=%dG", mem), "-p", "MemorySwapMax=0", "--"}
+	// A newer systemd replaces $NAME in the command before it runs it, which empties a shell
+	// loop's own variables. The option that stops it does not exist before systemd 254.
+	asWritten := append(slices.Clone(scope), "--expand-environment=no")
+	limit := []string{"-p", fmt.Sprintf("MemoryMax=%dG", mem), "-p", "MemorySwapMax=0", "--"}
+	if _, err := env.Run(ctx, asWritten[0], append(asWritten[1:], "--", "true")...); err == nil {
+		run = slices.Concat(asWritten, limit, run)
+	} else if _, err := env.Run(ctx, scope[0], append(scope[1:], "--", "true")...); err == nil {
 		run = slices.Concat(scope, limit, run)
 	} else if ctx.Err() == nil {
 		fmt.Fprintln(env.Stderr, "heavy: no systemd user session, running without the memory limit")
