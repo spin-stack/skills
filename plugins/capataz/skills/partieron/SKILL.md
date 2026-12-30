@@ -29,6 +29,7 @@ reading and the typing. Paths below are relative to this file's folder.
 | Large work to agree on before any code | `playbooks/plan.md` |
 | Many items, unattended, "do all of it" | `playbooks/long-run.md` |
 | Open, watch, fix or merge pull requests | `playbooks/landing.md` |
+| Clean the comments of a change or of some files | `playbooks/no-comments.md` |
 | Stop now, or continue what was stopped | `playbooks/pause-and-resume.md` |
 | Disk or memory full, old worktrees | `playbooks/cleanup.md` |
 | Write or change a skill | `playbooks/authoring-a-skill.md` |

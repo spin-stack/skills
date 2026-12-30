@@ -36,7 +36,8 @@ landing, go only if you may push.
 6. **Two failed fixes mean a wrong assumption.** Write down the sentence both relied on and test it
    before a third.
 7. **Read your diff before the last commit.** Remove narration, needless checks, casts that silence
-   the compiler, and anything unlike the code around it. Keep comments that say why.
+   the compiler, and anything unlike the code around it. A comment stays only if the code cannot say
+   it: rename or reshape first. Never delete one that a tool reads, such as `nolint` or a build tag.
 
 ## What you never do
 
