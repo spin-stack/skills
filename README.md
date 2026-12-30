@@ -14,6 +14,7 @@ writing. Every skill runs the same in both hosts, without MCP servers or host-sp
 | [gha-coverage-summary](plugins/gha-coverage-summary/skills/gha-coverage-summary/SKILL.md) | Adds a coverage Job Summary and a retained HTML artifact to an existing GitHub Actions test job (Go, Vitest, Jest), with no PR comments or external services. |
 | [kiss-yagni-review](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md) | Reviews code for unnecessary complexity (KISS, YAGNI, Dave Cheney's principles) and hand-rolled code the standard library already covers. Reports only findings verified against the repository's own rules. |
 | [code-to-zero](plugins/code-to-zero/skills/code-to-zero/SKILL.md) | Deletion-first reduction of production code that keeps observable behavior; the existing tests are the oracle and are never touched. Opt-in. |
+| [capataz](plugins/capataz/skills/partieron/SKILL.md) | Runs a piece of work end to end as its owner: a playbook for each kind of task, briefs for the agents, proof on the real thing, landing the PRs, and status reports in plain words. Needs no other plugin. Opt-in. |
 | [once-and-only-once](plugins/once-and-only-once/skills/once-and-only-once/SKILL.md) | A whole-repository campaign: every decision written once, every behavior tested once, slow paths made faster, each finding backed by a failing test or a surviving mutant. Delegates to the skills above. |
 | [ui-hill-climb](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) | Revamps a web UI by visual hill climbing: real browser screenshots each round, judged blind by reviewers from different model families, accepted only on pairwise wins and automated checks. Long and costly; opt-in. |
 | [d2-diagrams](plugins/d2-diagrams/skills/d2-diagrams/SKILL.md) | Draws D2 diagrams that read well where they are published: layout engine chosen by shape, styles as classes, a pinned D2, and a look at the render before calling it done. |
@@ -54,8 +55,9 @@ Ask in plain words, and the skill whose description matches loads itself:
 - "review the staged diff for overengineering" (kiss-yagni-review)
 
 Or invoke one by name: `/<plugin>:<plugin>` in Claude Code (`/gha-optimize:gha-optimize`),
-`$<plugin>` in Codex (`$gha-optimize`). The opt-in skills (test-performance, code-to-zero,
-ui-hill-climb) run only when invoked or asked for by name.
+`$<plugin>` in Codex (`$gha-optimize`). capataz's skill has a name of its own:
+`/capataz:partieron`, `$partieron`. The opt-in skills (test-performance, code-to-zero,
+ui-hill-climb, capataz) run only when invoked or asked for by name.
 
 ## Update
 
@@ -83,6 +85,8 @@ Most skills use the target repository's own tools. The extras:
   (`npm i -D playwright @axe-core/playwright`), the app running locally, and at least one other
   model CLI (`codex`, `claude`, `gemini`) for an independent council.
 - **d2-diagrams**: downloads a pinned, checksum-verified D2; `rsvg-convert` to check the render.
+- **capataz**: `gh`, `jq` and `python3` for its scripts; Linux with a systemd user session for the
+  memory limit in `heavy.sh`, which runs the command without it elsewhere.
 - **versions-review**, **website-docs-sync**: Go, `gh`, `git` and [Task](https://taskfile.dev).
 
 ## Layout
@@ -94,7 +98,7 @@ Each plugin is a directory under `plugins/`:
 plugins/<plugin>/
   .claude-plugin/plugin.json        Claude Code manifest: bump "version" on every release
   plugin.json                       portable Codex / Agent Plugins manifest
-  skills/<plugin>/
+  skills/<plugin>/                  (skills/partieron/ in capataz)
     SKILL.md                        the skill
     references/                     loaded when the skill needs them
     scripts/                        helpers the skill runs
@@ -114,4 +118,5 @@ plugin.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). capataz adapts parts of pstack and cursor-team-kit, also MIT: its
+[LICENSE](plugins/capataz/LICENSE) keeps their notices.
