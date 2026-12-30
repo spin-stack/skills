@@ -38,7 +38,7 @@ python3 -B "$root/plugins/gha-optimize/skills/gha-optimize/scripts/selection_tes
 bash -n "$root/plugins/d2-diagrams/skills/d2-diagrams/scripts/render.sh"
 bash -n "$root/plugins/website-docs-sync/skills/website-docs-sync/scripts/inline_commands.sh"
 capataz="$root/plugins/capataz/skills/partieron"
-for script in heavy pr_watch pr_watch_test worktree_audit; do
+for script in heavy pr_watch pr_watch_test worktree_audit wait_for branch_audit preflight; do
   bash -n "$capataz/scripts/$script.sh"
 done
 python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$capataz/scripts/usage_report.py"
