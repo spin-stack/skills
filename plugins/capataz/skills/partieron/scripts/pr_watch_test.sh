@@ -101,6 +101,8 @@ gh_says main "[$(run CI in_progress '' 02),$(run Lint completed skipped 01)]" "[
 expect branch-turns-red 1 $'main WAITING 1 of 2 workflows\nmain FAILED CI u02\nmain FAILED Lint u03' --branch main
 gh_says main "[$(run CI completed success 01),$(run CI completed action_required 02 pull_request)]"
 expect branch-passes 0 'main PASSING' --once --branch main
+gh_says main "[$(run CI completed success 01),$(run Release completed cancelled 02 workflow_dispatch)]"
+expect branch-run-cancelled-by-hand 0 'main PASSING' --once --branch main
 gh_says main "[$(run CI completed neutral 01)]"
 expect branch-is-watched-until-the-end 2 'main PASSING' -i 1800 --branch main
 gh_says main '[]'
