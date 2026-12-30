@@ -1,0 +1,37 @@
+#!/bin/sh
+# capataz <command> [arguments]: the tools of this skill, in one program.
+#
+#   heavy  pr-watch  wait-for  worktree-audit  branch-audit  preflight  usage-report
+#   capataz <command> --help says what each one does.
+#
+# The first call downloads the program for this machine from the release of this version of the
+# plugin, checks it against capataz.sums beside this file, and keeps it in
+# ${XDG_CACHE_HOME:-$HOME/.cache}/capataz. Later calls use that copy and need no network.
+# Needs curl for that first call, on Linux or macOS. CAPATAZ_BIN names a program to run instead.
+set -eu
+
+[ -z "${CAPATAZ_BIN:-}" ] || exec "$CAPATAZ_BIN" "$@"
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+say() { echo "capataz: $*" >&2; }
+
+version=$(sed -n '1s/^# capataz //p' "$here/capataz.sums")
+case $(uname -s) in Linux) os=linux ;; Darwin) os=darwin ;; *) say "no program for $(uname -s)"; exit 69 ;; esac
+case $(uname -m) in x86_64 | amd64) arch=amd64 ;; arm64 | aarch64) arch=arm64 ;; *) say "no program for $(uname -m)"; exit 69 ;; esac
+name=capataz_${os}_$arch
+bin=${XDG_CACHE_HOME:-$HOME/.cache}/capataz/$version/$name
+
+if [ ! -x "$bin" ]; then
+  want=$(awk -v name="$name" '$2 == name {print $1}' "$here/capataz.sums")
+  url=https://github.com/spin-stack/skills/releases/download/capataz-v$version/$name
+  mkdir -p "${bin%/*}"
+  # Several agents may start at once: each downloads to a name of its own and renames it.
+  tmp=$(mktemp "$bin.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  curl -fsSL -o "$tmp" "$url" || { say "could not download $url"; exit 69; }
+  if command -v sha256sum >/dev/null; then got=$(sha256sum "$tmp"); else got=$(shasum -a 256 "$tmp"); fi
+  [ "${got%% *}" = "$want" ] || { say "$url is not the program this version was built with: not run"; exit 69; }
+  chmod 0755 "$tmp"
+  mv -f "$tmp" "$bin"
+  trap - EXIT
+fi
+exec "$bin" "$@"

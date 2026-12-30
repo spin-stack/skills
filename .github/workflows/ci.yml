@@ -19,18 +19,18 @@ jobs:
     # The check main's ruleset requires, named Gate in every spin-stack repository.
     name: Gate
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # go-tools' gates, which task lint runs by commit, at go-tools' toolchain. No cache: there
-      # is no go.sum to key one on.
+      # go-tools' gates, which task lint runs by commit, at go-tools' toolchain, and capataz's
+      # program, which is built at the same one.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: 1.27.3
-          cache: false
+          cache-dependency-path: plugins/capataz/go.sum
 
       # The Task go-tools pins (its versions.yaml's task), at its checksum.
       - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
