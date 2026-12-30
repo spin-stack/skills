@@ -8,6 +8,8 @@ merge method, required checks, trailers.
 1. Build and run the checks for what you touched before pushing. A branch that does not compile
    costs a whole CI round.
 2. Read the diff against the current base, and clean it (`worker.md`, How you change code, step 7).
+   If it adds comments, run `playbooks/no-comments.md` over it. Say in the pull request how many went
+   and what was flagged.
 3. One theme for each pull request, ready for review, from a worktree of the current main. Base it on
    another branch only when it needs that code.
 4. The title says what changes. The body is read in a minute, under 40 lines: `Why`, `What changed`,
