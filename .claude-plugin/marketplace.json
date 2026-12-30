@@ -89,7 +89,7 @@
     },
     {
       "name": "once-and-only-once",
-      "description": "Run a whole-repository campaign so every decision is written once and every behavior is tested once, kept that way, with slow paths measured and made faster and the bugs found on the way fixed; reviewed contract by contract from the API down, every finding with evidence",
+      "description": "Run a campaign over a whole repository: every contract read from the top down, each decision written once and each behavior tested once, the bugs found fixed and the slow paths made faster, every finding with its evidence in a tracker",
       "author": {
         "name": "spin-stack"
       },

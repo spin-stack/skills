@@ -14,7 +14,7 @@ writing. Every skill runs the same in both hosts, without MCP servers or host-sp
 | [gha-coverage-summary](plugins/gha-coverage-summary/skills/gha-coverage-summary/SKILL.md) | Adds a coverage Job Summary and a retained HTML artifact to an existing GitHub Actions test job (Go, Vitest, Jest), with no PR comments or external services. |
 | [kiss-yagni-review](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md) | Reviews a diff, some files or a package for unused code, idle layers, decisions written twice and hand-written code the standard library already has. Reports only findings checked against the code and the repository's own rules. Asked to delete or reduce, it makes the cuts on a branch, each one proven. It replaces `code-to-zero`, which is gone: uninstall that (`claude plugin uninstall code-to-zero@spin-stack`), install this, and ask it to reduce. |
 | [capataz](plugins/capataz/skills/partieron/SKILL.md) | Runs a piece of work end to end as its owner: a playbook for each kind of task, briefs for the agents, proof on the real thing, landing the PRs, and status reports in plain words. Needs no other plugin. Opt-in. |
-| [once-and-only-once](plugins/once-and-only-once/skills/once-and-only-once/SKILL.md) | A whole-repository campaign: every decision written once, every behavior tested once, slow paths made faster, each finding backed by a failing test or a surviving mutant. Delegates to the skills above. |
+| [once-and-only-once](plugins/once-and-only-once/skills/once-and-only-once/SKILL.md) | A campaign of days or weeks over a whole repository: every decision written once, every behavior tested once, the bugs found fixed, the slow paths made faster, each finding with its evidence in a tracker. A security finding goes to the owner in private. Uses the skills above where they are installed. Opt-in. |
 | [ui-hill-climb](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) | Revamps a web UI by visual hill climbing: real browser screenshots each round, judged blind by reviewers from different model families, accepted only on pairwise wins and automated checks. Long and costly; opt-in. |
 | [d2-diagrams](plugins/d2-diagrams/skills/d2-diagrams/SKILL.md) | Draws D2 diagrams that read well where they are published: layout engine chosen by shape, styles as classes, a pinned D2, and a look at the render before calling it done. |
 
@@ -55,7 +55,7 @@ Ask in plain words, and the skill whose description matches loads itself:
 
 Or invoke one by name: `/<plugin>:<plugin>` in Claude Code (`/gha-optimize:gha-optimize`),
 `$<plugin>` in Codex (`$gha-optimize`). capataz's skill has a name of its own:
-`/capataz:partieron`, `$partieron`. The opt-in skills (test-performance,
+`/capataz:partieron`, `$partieron`. The opt-in skills (test-performance, once-and-only-once,
 ui-hill-climb, capataz) run only when invoked or asked for by name.
 
 ## Update
