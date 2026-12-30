@@ -44,7 +44,8 @@ Merge only if the user, their standing orders or the repository lets you. With t
 soon as it is green and reviewed**, without asking again. A green pull request that you hold gets a
 line to the user at once: why, and what it blocks.
 
-1. The review and the proof are of this patch. If a rebase changed it (`git patch-id`), or main
+1. Read the review threads. One that nobody answered is fixed or answered first: the watcher does
+   not see them. The review and the proof are of this patch. If a rebase changed it (`git patch-id`), or main
    changed something it calls, run its checks again.
 2. Pin the commit you verified: `gh pr merge <n> --match-head-commit <sha>`, with the repository's
    method. Take the id from a command, never from memory. Run it alone, not chained to other

@@ -11,7 +11,8 @@
 #   --mine         your open pull requests, read again on each round. It cannot leave one out: pass the
 #                  numbers while one is being fixed.
 #   --branch name  the newest run of each workflow on that branch, scheduled ones too, among its last
-#                  300 runs. A red one returns 1. A branch that passes is watched until the time ends.
+#                  300 runs. A red one returns 1, except a run started by hand that somebody cancelled.
+#                  A branch that passes is watched until the time ends.
 # With auto-merge armed, a green pull request waits for MERGED. One with no checks for two minutes is
 # green. GitHub says BEHIND only where the base requires an up-to-date branch. Needs gh and jq.
 set -euo pipefail
@@ -52,7 +53,8 @@ pr_state='.[0] as $checks | .[1]
 branch_state='map(select(.event | startswith("pull_request") | not))
   | group_by(.workflowName) | map(max_by(.createdAt))
   | map(select(.status != "completed")) as $left
-  | map(select(.status == "completed" and (.conclusion | IN("success", "skipped", "neutral") | not))) as $bad
+  | map(select(.status == "completed" and (.conclusion | IN("success", "skipped", "neutral") | not)
+      and (.event == "workflow_dispatch" and .conclusion == "cancelled" | not))) as $bad
   | if $bad != [] then $bad[] | "FAILED \(.workflowName) \(.url)"
     elif . == [] then "WAITING no runs"
     elif $left != [] then "WAITING \($left | length) of \(length) workflows"
