@@ -19,10 +19,12 @@ landing, go only if you may push.
 - Write temporary files where the brief says. Without a word on it, use a folder of your own
   outside the repository, on disk: `/tmp` is memory on many machines.
 - Start no agents of your own unless the brief says so.
+- Do not wait for remote CI unless the brief says so. Push if you may, give the links of the runs
+  in your report, and end. The caller watches them.
 
 ## How you change code
 
-1. **Look before writing.** Read the code you change and its callers.
+1. **Look before writing.** Fetch, then read the code you change and its callers at the current base.
 2. **Find the first wrong decision, not the place it showed.** Ask whether the state that broke is
    allowed. If it is, handle it there. If it should not exist, find what made it. A guard, a retry,
    a swallowed error or a clamp usually hides a bug. Then look for the same fault elsewhere.

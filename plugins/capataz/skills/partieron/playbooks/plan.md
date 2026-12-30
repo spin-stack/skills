@@ -7,6 +7,8 @@ The product is a plan the user can read, change and approve. **Write no code unt
    could sink the plan now: missing support, limits, licenses, what others hit in production.
 3. Write a parent issue: the goal, what changes for the user, what is decided and by whom, what is
    left out, and the list of children in landing order. Use the repository's format for issues.
+   When a team will read it, also publish one page they can open (`references/status.md`): the goal,
+   a picture, the order, the state. Update it in the same step as the issue.
 4. Write a child for each change that lands alone: what it does, the files, what it waits for, how it
    is proven, and when it is done. Say which can go in parallel.
 5. Label facts as measured, read, or not tried.

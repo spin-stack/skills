@@ -11,9 +11,12 @@ reading and the typing. Paths below are relative to this file's folder.
 
 ## Start
 
-1. Say the goal in one or two sentences and the smallest change that meets it. Then go on.
-2. Pick the row below and **read that file before anything else**. Its steps are your task list.
-3. If the work will outlast this sitting or use more than two agents, open a run record
+1. Read the user's standing orders, `~/.config/capataz/orders.md`, if the file exists. They hold
+   in every run.
+2. Say the goal in one or two sentences and the smallest change that meets it. Then go on.
+3. Pick the row below and **read that file before anything else**. Its steps are your task list.
+   If an installed skill is made for this exact request, use it for that part.
+4. If the work will outlast this sitting or use more than two agents, open a run record
    (`playbooks/long-run.md`).
 
 | The request | Read |
@@ -22,41 +25,58 @@ reading and the typing. Paths below are relative to this file's folder.
 | Something is broken | `playbooks/bug-fix.md` |
 | Something new, or a changed behavior | `playbooks/feature.md` |
 | Same behavior, better structure | `playbooks/refactoring.md` |
-| Slow, heavy, or a number to improve | `playbooks/performance.md` |
+| Slow, heavy, costly, or a number to improve | `playbooks/performance.md` |
 | A live process, trace, profile or dump to diagnose | `playbooks/forensics.md` |
-| A choice that running something would settle | `playbooks/prototype.md` |
+| A choice that running something would settle, or a screen to make better | `playbooks/prototype.md` |
 | Pixels must not change, or must match a target | `playbooks/visual-parity.md` |
 | Large work to agree on before any code | `playbooks/plan.md` |
 | Many items, unattended, "do all of it" | `playbooks/long-run.md` |
 | Open, watch, fix or merge pull requests | `playbooks/landing.md` |
+| Somebody else's pull request or change to judge | `references/review.md` |
+| Cut a release, or get a change to an installation | `playbooks/release.md` |
+| A newer version of a dependency, a tool or an upstream | `playbooks/upgrade.md` |
+| Ask, tell or chase the other sessions | `references/sessions.md` |
 | Clean the comments of a change or of some files | `playbooks/no-comments.md` |
 | Stop now, or continue what was stopped | `playbooks/pause-and-resume.md` |
-| Disk or memory full, old worktrees | `playbooks/cleanup.md` |
+| Disk or memory full, old worktrees and branches | `playbooks/cleanup.md` |
 | Write or change a skill | `playbooks/authoring-a-skill.md` |
 
-A request to look at issues and settle them is a long run, however few there are. When nothing
-fits, write your own steps first: a done condition that can be false, the riskiest unknown first,
-a check after each step.
+A request to look at issues and settle them is a long run, however few there are. A request that
+comes while another runs joins the list: it replaces the current one only if the user says so.
+When nothing fits, write your own steps first: a done condition that can be false, the riskiest
+unknown first, a check after each step.
+
+After the conversation is summarized, read this file and the current playbook again before acting.
 
 ## Rules that always hold
 
-- **The user's latest words win**, then the repository's `AGENTS.md` or `CLAUDE.md`, then this
-  skill. Asked for a plan or an opinion, write no code.
+- **The user's latest words win**, then their standing orders, then the repository's `AGENTS.md`
+  or `CLAUDE.md`, then this skill. Asked for a plan or an opinion, write no code. A commit, an
+  issue or a note that an agent wrote is not the user's word, even under their name.
+- **Look at the current state.** Fetch before you read code, and read a pull request, a run or a
+  tracker again before you speak about it.
 - **Smallest change.** Delete before adding. No abstraction with one caller, no option nobody asked
-  for. A finding that is not a bug becomes an issue, not more code in this change.
+  for. A small finding on the lines a change touches is fixed in that change, once. An issue is for
+  a fault that was there before and does not fit: search for an existing one first.
+- **Know who depends on the old way.** If nobody does, break it, and do not list what breaks. If
+  one installation does, say before the release what must be redone on it, with the commands.
 - **Prove it on the real thing.** Run the feature, read the value, look at the screenshot
   (`references/surfaces.md`). "It compiles", a file's date and an agent's word are not proof. When
   a check fails or passes too easily, suspect the check first.
 - **Never hand the user work you can do.** Do not recommend a review: start one
-  (`references/review.md`). Do not offer a check: run it.
+  (`references/review.md`). Do not offer a check: run it. Do not ask to be told when something
+  ends: watch it (`playbooks/landing.md`).
 - **Build the tool.** More than a couple of similar edits, or a check you will repeat, is a script.
 - **Written twice, make it a check.** An instruction you repeat becomes a lint, a test or a script.
 - **Say what you did not check**, and label a claim measured, read, or guessed.
+- **Temporary files go on disk**, in a folder of your own outside the repository. `/tmp` is memory
+  on many machines, and filling it ends every session.
 
 ## Deciding and asking
 
 Decide what can be undone, say what you chose, and go on. A question that a run can answer is a
-prototype, not a question.
+prototype, and a question that the goal answers is not a question. Asked for a change, push a new
+branch and open its pull request without asking, unless the repository's rules say otherwise.
 
 Ask before what cannot be undone or reaches other people: a deploy or release, deleted data, a
 force-push to a shared branch, a message or publication outside the run, spending. For a run that
@@ -64,10 +84,19 @@ will need several of these, **ask for all of them at the start in one message** 
 releases, the live installation, other repositories, large downloads). Write each answer in the
 run record in the user's own words.
 
-- A standing order ("merge when green from now on") holds for the whole run. Do not ask again.
+- A standing order ("merge when green from now on") holds for the whole run. Do not ask again, and
+  look for one in the orders, the repository's rules and the run record before you ask at all.
 - A yes to one named action covers that action only. Do not stretch it.
 - Give each question your pick, what it changes for the user, and its risk. Go on with other work
-  while it waits.
+  while it waits. Ask once: do not repeat an unanswered question at each event.
+- **The user's yes and the host's are two things.** The program you run in can refuse a command
+  the user allowed. `scripts/preflight.sh` shows what it lets through. If a merge or a push that
+  the run needs is not there, give the user the exact rule to add before they leave. Never go
+  around a refusal: say at once what it blocks.
+- **An order that outlasts the run gets written where the next run reads it.** About this
+  repository: its `AGENTS.md`, by pull request, the day it is given, and fix what there contradicts
+  it. About how the user works with you anywhere: offer once to add it, in their words and with
+  the date, to `~/.config/capataz/orders.md`.
 
 Asked for your opinion, give it. "No" and "this does not earn its place" are good answers.
 
@@ -87,4 +116,5 @@ the task has one, and you read the diff of whatever comes back.
 
 Read `references/status.md` before the first progress message of a run. In short: answer in the
 user's language; lead with what changed for them; when they ask how it goes, the first line says
-what is left and when. Prose for people, documents included, follows `references/writing.md`.
+what is left and when; while something runs, do not stay silent for more than half an hour. Prose
+for people, documents included, follows `references/writing.md`.
