@@ -68,6 +68,12 @@ After the conversation is summarized, read this file and the current playbook ag
   ends: watch it (`playbooks/landing.md`).
 - **Build the tool.** More than a couple of similar edits, or a check you will repeat, is a script.
 - **Written twice, make it a check.** An instruction you repeat becomes a lint, a test or a script.
+- **One fact, one place.** A version, a list, a default or a rule is written once, and the rest
+  reads it or points to it. Two copies end up disagreeing: when you find two, delete one in the
+  same change.
+- **A tool says what it could not do.** A script or a check that could not read something reports
+  that item as unread and fails. It never leaves the item out, and never prints a number it did
+  not measure.
 - **Say what you did not check**, and label a claim measured, read, or guessed.
 - **Temporary files go on disk, never in a `/tmp` that is memory.** Filling it ends every session
   on the machine. `scripts/capataz tmp` prints the folder to use: start with
