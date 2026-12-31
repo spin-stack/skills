@@ -1,9 +1,8 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ui-hill-climb review",
   "type": "object",
   "additionalProperties": false,
-  "required": ["pairs", "scores", "control", "findings"],
+  "required": ["pairs", "scores", "findings"],
   "$defs": {
     "score": { "type": "integer", "minimum": 1, "maximum": 10 },
     "scores": {
@@ -30,24 +29,32 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["screen", "winner", "reason"],
+        "required": ["pair", "winner", "reason"],
         "properties": {
-          "screen": { "type": "string", "description": "Pair id, e.g. s01" },
+          "pair": { "type": "string", "description": "The id of the pair, such as s01" },
           "winner": { "type": "string", "enum": ["a", "b", "tie"] },
           "reason": { "type": "string" }
         }
       }
     },
-    "scores": { "$ref": "#/$defs/scores", "description": "Scores of the version preferred overall" },
-    "control": { "$ref": "#/$defs/scores", "description": "Scores of the single cNN screens" },
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["a", "b"],
+      "properties": {
+        "a": { "$ref": "#/$defs/scores" },
+        "b": { "$ref": "#/$defs/scores" }
+      }
+    },
     "findings": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["screen", "location", "severity", "problem", "fix"],
+        "required": ["pair", "side", "location", "severity", "problem", "fix"],
         "properties": {
-          "screen": { "type": "string" },
+          "pair": { "type": "string", "description": "The id of the pair, such as s01" },
+          "side": { "type": "string", "enum": ["a", "b", "both"] },
           "location": { "type": "string" },
           "severity": { "type": "string", "enum": ["broken", "structural", "systemic", "cosmetic"] },
           "problem": { "type": "string" },

@@ -15,7 +15,7 @@ writing. Every skill runs the same in both hosts, without MCP servers or host-sp
 | [kiss-yagni-review](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md) | Reviews a diff, some files or a package for unused code, idle layers, decisions written twice and hand-written code the standard library already has. Reports only findings checked against the code and the repository's own rules. Asked to delete or reduce, it makes the cuts on a branch, each one proven. It replaces `code-to-zero`, which is gone: uninstall that (`claude plugin uninstall code-to-zero@spin-stack`), install this, and ask it to reduce. |
 | [capataz](plugins/capataz/skills/partieron/SKILL.md) | Runs a piece of work end to end as its owner: a playbook for each kind of task, briefs for the agents, proof on the real thing, landing the PRs, and status reports in plain words. Needs no other plugin. Opt-in. |
 | [once-and-only-once](plugins/once-and-only-once/skills/once-and-only-once/SKILL.md) | A campaign of days or weeks over a whole repository: every decision written once, every behavior tested once, the bugs found fixed, the slow paths made faster, each finding with its evidence in a tracker. A security finding goes to the owner in private. Uses the skills above where they are installed. Opt-in. |
-| [ui-hill-climb](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) | Revamps a web UI by visual hill climbing: real browser screenshots each round, judged blind by reviewers from different model families, accepted only on pairwise wins and automated checks. Long and costly; opt-in. |
+| [ui-hill-climb](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) | Makes the UI of an existing web app better in rounds: you pick the direction on a real screen, reviewers who do not know which version is new compare screenshots, and a round counts only when it wins by more than their measured noise. Long and costly; opt-in. |
 | [d2-diagrams](plugins/d2-diagrams/skills/d2-diagrams/SKILL.md) | Puts D2 diagrams in a page or a repository so that they read well there: a pinned D2, the size of the text at the page's width, shared classes, and a look at the render before calling it done. Reads D2's own skill for the language. |
 
 Two plugins only work inside a [spin-stack](https://github.com/spin-stack) checkout:
@@ -80,9 +80,9 @@ Most skills use the target repository's own tools. The extras:
 
 - **gha-optimize**: `gh` logged in with read access to the repository's Actions, `jq`, `python3`.
 - **test-performance**: `/usr/bin/time` for CPU and RSS, when available.
-- **ui-hill-climb**: Node and Playwright in the target repository
-  (`npm i -D playwright @axe-core/playwright`), the app running locally, and at least one other
-  model CLI (`codex`, `claude`, `gemini`) for an independent council.
+- **ui-hill-climb**: Node 20.11 or later, and Playwright in the target repository
+  (`npm i -D playwright @axe-core/playwright`), the app running locally, and two reviewers or more:
+  other model CLIs (`claude`, `codex`, `agy`) or agents of the host.
 - **d2-diagrams**: `curl`; downloads a pinned, checksum-verified D2 for Linux or macOS.
 - **capataz**: `gh` and `git`. Its tools are one program (`scripts/capataz <command>`) that the
   first call downloads from this repository's releases with `curl`, for Linux or macOS, and checks

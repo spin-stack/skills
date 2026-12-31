@@ -1,217 +1,132 @@
 ---
 name: ui-hill-climb
-description: Revamp the UI/UX of an existing web application by visual hill climbing - change the app, capture real browser screenshots of a fixed set of screens, have a council of read-only reviewers from different model families judge them blind against the baseline and against strong reference products, implement the shared findings, and repeat. Acceptance is gated on blind pairwise wins over the baseline, a measured noise floor for the scores, and automated checks (overflow, clipping, accessibility, the app's own tests), never on a score alone. Use when the user asks to redesign, revamp, polish, or make a frontend look professional or less generic, to improve an app's UI or UX iteratively, or in Spanish (mejorar la UI, rediseñar el frontend, que la interfaz se vea profesional, pulir el diseño). Long and costly: run it only when asked.
+description: Make the UI of an existing web app better, round after round. The user picks the direction from two or three on a real screen, reviewers who do not know which version is new compare screenshots, and a round counts only when it wins by more than their measured noise. Use only when asked for by name. Long and costly. Not for one small fix, or for pixels that must not change.
+disable-model-invocation: true
 license: MIT
-metadata:
-  version: "1.0.0"
-  type: workflow
-  requires: node,git,playwright
 ---
 
 # UI hill climbing
 
-The agent that writes the code is the worst judge of whether the design is good: it sees what it
-meant, not what renders. This workflow takes the judgement away from it. Every round the app is
-rendered in a real browser, a fixed set of screens is captured, and reviewers that did not write
-the code, cannot change it, and do not see each other judge the pixels. The lead agent only
-consolidates and implements.
+The agent that writes a design is a bad judge of it: it sees what it meant. Here others look at the
+pixels, and each question goes to who can answer it:
 
-Three things the naive version of this loop gets wrong, and this one does not:
+- **The user chooses the direction** and says when it is good.
+- **The council** (`references/council.md`) says whether a round is better than the best one so far.
+  It does not choose the direction.
+- **Scripts** say whether something broke.
 
-1. **Scores drift with nothing changed.** A model shown the same screenshots twice gives different
-   numbers. Every council round therefore re-scores one unchanged *control* set, and a change
-   smaller than the drift on the control is noise, not progress (`scripts/ledger.py` computes it).
-2. **Absolute scores flatter.** A first pass at 9/10 says more about the reviewer than the UI.
-   Reviewers always see reference screenshots of excellent products in the same category, and
-   acceptance rests on **blind pairwise** comparisons — baseline vs. candidate, unlabeled, order
-   randomized — not on reaching a number.
-3. **One screen improves, the product does not.** The screen set is fixed in round 0 and covers
-   tables, forms, settings, empty/loading/error states, dense views and mobile, not only the
-   dashboard. A round that improves one screen and regresses another is not accepted.
+The scripts are in `scripts/` beside this file. Call them by absolute path from the root of the
+target repository. Each one has `--help`.
 
-## Files
+## 1. Ask once, before any work
 
-The working directory is the user's repository, not the skill directory, so invoke bundled files by
-absolute path. Set `SKILL_DIR` to the absolute directory containing this `SKILL.md`, using the skill
-path supplied by the host (in Claude Code normally `${CLAUDE_PLUGIN_ROOT}/skills/ui-hill-climb`; in
-Codex the installed skill's directory).
+One message, with what the repository does not answer:
 
-- `scripts/capture.mjs` — the screen set in a real browser: PNGs and `report.json` (overflow,
-  clipping, text overflow, console errors, axe). Run from the target repo so it finds Playwright.
-- `scripts/ledger.py` — scores, pairwise win rate and noise floor per round.
-- `scripts/compare.mjs` — the before/after page a PR carries: two captures side by side per
-  screen, each reviewer's verdict on it, and a full-size view that flips a shot between versions.
-- `references/council.md` — rubric, reviewer prompt, invocation per host, recording.
-- `references/review.schema.json` — the structured answer every reviewer returns.
-- `references/<product>.md` — product direction files (`spinbox.md`).
+- Who uses the product, and the three to five things they do most.
+- How to run it with realistic data. The screens of an empty database are not the product.
+- What must stay: a brand, a design system, a written design target.
+- How many council rounds. Propose 4. Each one is two calls to each reviewer for every 8 pairs.
+- **Which models may see the screenshots, and whether the before/after page may be published.**
+  They show the product's data. Without a yes, use only the models of this host and leave the page
+  on the disk.
 
-## Inputs to settle first
+## 2. Fix the baseline
 
-Ask only what the repository cannot answer:
-
-- The product, its audience, and the 3–5 workflows that matter most.
-- How to run it locally with realistic data (seed, fixtures, a demo account). Screens of an empty
-  database are not the product.
-- Whether there is a brand or design system to keep. If the product has a direction file in
-  `references/` (e.g. [references/spinbox.md](references/spinbox.md) for Spinbox), load it.
-- Budget: how many council rounds. Default to at most 8 full council rounds; single-reviewer
-  rounds between them are cheap.
-
-## Round 0 — understand and freeze the baseline
-
-1. Read contributor guidance (`CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`), the routing, the
-   component tree, the styling system (CSS, Tailwind config, tokens, theme files) and any design
-   docs. Run the app's tests and record what passes: that is the functional baseline.
-2. Create a dedicated branch in a git worktree. Everything happens there; nothing is merged.
-3. Write the **screen set** as `ui-hill-climb/screens.json` in the worktree (format in
-   [scripts/capture.mjs](scripts/capture.mjs)): 8–20 screens, each with a route, the steps to reach
-   its state (log in, open a dialog, trigger an error), and the viewports and themes to capture.
-   Cover at least: the main overview, a list/table at realistic size, a detail view, a form with
-   validation errors, settings, an empty state, a loading or error state, a dense technical view
-   (logs, diffs, metrics) if the product has one, and mobile for the top workflows. The set does
-   not change after this step except to add screens; a screen dropped mid-run hides a regression.
-4. Capture the baseline:
+1. Work in a git worktree on a branch of its own. Run the app's tests and keep the list of what
+   passes. Keep `ui-hill-climb/rounds/` and `ui-hill-climb/references/` out of git.
+2. Write `ui-hill-climb/screens.json` (the format is in `scripts/capture.mjs`) with 8 to 20 screens:
+   the overview, a table at its real size, a detail page, a form with errors, settings, an empty
+   state, a loading or error state, the densest view, and the main ones on a phone. From here on
+   screens are only added.
+3. Capture round 00 **twice**, with the app unchanged, the second time into `rounds/00-again`:
 
    ```
-   node "$SKILL_DIR"/scripts/capture.mjs --base-url http://localhost:3000 \
-     --screens ui-hill-climb/screens.json --out ui-hill-climb/rounds/00
+   node <skill>/scripts/capture.mjs --base-url http://localhost:3000 \
+     --screens ui-hill-climb/screens.json --out ui-hill-climb/rounds/00 --axe
    ```
 
-   It writes one PNG per screen × viewport × theme and `report.json` with per-shot defects it can
-   measure: horizontal overflow, elements clipped by their container, text overflowing its box,
-   and console errors. Run axe on the same pages when `@axe-core/playwright` is available
-   (`--axe`). These are the objective half of every round.
-5. Collect **references**: 3–5 products that are excellent in the *same category* (an
-   infrastructure console is compared with infrastructure consoles, not marketing sites).
-   Screenshot the equivalent screens where they are public; otherwise use their published docs or
-   product screenshots, saved under `ui-hill-climb/references/`. Write one line per reference on
-   which pattern is worth taking and why. Never copy a layout wholesale or borrow a brand.
-6. Write the **audit** (`ui-hill-climb/AUDIT.md`): hierarchy, typography, spacing and alignment,
-   density, component consistency, decoration (borders, cards inside cards, shadows, gradients),
-   color and contrast, navigation, responsiveness, accessibility, and the tells of generic
-   AI-generated UI. Each finding names a screen.
-7. Run the first council on the baseline (see below) twice, the second time with the same images:
-   the difference between the two runs is the first measure of reviewer noise.
+   ```
+   for f in ui-hill-climb/rounds/00/*.png; do cmp "$f" "ui-hill-climb/rounds/00-again/${f##*/}"; done
+   ```
 
-Do not change code before the audit exists.
+   An image that differs has something in it that moves. Fix that (`time` in `screens.json`, seeded
+   data, a `waitFor`) and capture again. Until then a comparison measures the clock.
+4. Save screenshots of 3 to 5 excellent products **of the same kind** in `ui-hill-climb/references/`.
+   Take patterns from them, never a whole layout or a brand.
+5. Write `ui-hill-climb/context.md`, one paragraph for the reviewers: the product, its people, what
+   they do most, what has to stay. Leave out the direction and what you changed: they say which
+   version is new.
 
-## Round 1 — direction, then the first vertical slice
+## 3. The user picks the direction
 
-Write `ui-hill-climb/DIRECTION.md`: type scale and families, color roles (semantic, not decorative)
-and contrast targets, spacing scale and grid, maximum content width and what is allowed to go full
-width (tables, logs), radius and component geometry, navigation hierarchy, density, iconography,
-states and motion, light/dark behaviour. Prefer typography, spacing and hierarchy over decoration.
+Skip this step when the user has already approved one, such as a design or a prototype.
 
-Implement it on 2–3 representative screens first — one dense, one form, one overview — as tokens
-and shared components, not per-page overrides. Propagate to the rest only after a council round
-says the slice beats the baseline. If the direction loses, change the direction, not the padding.
+Take one real screen, the one that people use most. Build two or three directions that really differ
+in the app itself, with its data and its components. Capture each with `--only <screen>`, and make a
+page for each with `compare.mjs --only <screen>`. Show the pages with one line on what each direction
+gains and costs, and say which one you would pick. **Then stop until the user chooses.** Reviewers do
+not vote here.
 
-## The council
+Write the choice in `ui-hill-climb/DIRECTION.md` as rules that a reader can apply: type, color roles,
+spacing, widths, density, navigation, states, both themes.
 
-Details, rubric, reviewer prompt and invocation for each host are in
-[references/council.md](references/council.md). The rules that make it worth its cost:
+## 4. The first slice
 
-- **Independent and read-only.** Three reviewers, from different model families when available
-  (e.g. Claude via a subagent or `claude -p`, Codex via `codex exec -s read-only`, Gemini via the
-  Antigravity CLI, `agy -p`). With only one family, use different models and different reviewer
-  personas, and say so in the report: the council is weaker for it.
-- **Blind.** Reviewers see product context, the rubric, the references, and images named by
-  opaque ids. They are not told which image is new, what the previous scores were, what the other
-  reviewers said, or the target score.
-- **Two questions per round:** absolute scores per category (with concrete findings: screen,
-  location, problem, fix), and a pairwise verdict per screen between the baseline and the
-  candidate in random order. Optionally a third pair: candidate vs. the previous round.
-- **A control set.** One set of images, unchanged since round 0, is scored again every round. Its
-  drift is the noise floor for that reviewer.
-- **Cadence.** One reviewer after each meaningful change; the full council after a structural
-  change, or every 3 single-reviewer rounds. Never per CSS tweak.
+Apply it to three screens, a dense one, a form and an overview, in tokens and shared components and
+not page by page. Run the checks and a council as in step 5, with `--only` and those screens in every
+script. A council needs six pairs at least. Show the user the page. **Do not touch the other screens
+before their yes.** If they or the council say no, change the direction and not the details.
 
-Record every review in `ui-hill-climb/ledger.jsonl` (one JSON object per reviewer per round, schema
-in [references/review.schema.json](references/review.schema.json)) and summarize with:
+## 5. The rounds
+
+The baseline of a round is the best version so far: round 00 until another one wins.
+
+1. Take the findings that two reviewers share, and the ones you can check yourself. Fix what is
+   broken first, then structure, then what repeats, then details.
+2. Run the app's tests. A failure ends the round here.
+3. Capture into a new folder and open every image that changed.
+4. Look for new defects. Exit 1 has one: fix it before you call anybody.
+
+   ```
+   node <skill>/scripts/defects.mjs --baseline ui-hill-climb/rounds/00 --candidate ui-hill-climb/rounds/03
+   ```
+
+5. Run the council (`references/council.md`). `council.mjs verdict` gives the result:
+   - **Won**, exit 0: commit. This is the best version now. Send the user the new page and go on
+     without waiting.
+   - **Not won**, exit 1: try once more with what the findings name, or go back to the best version.
+
+**Stop climbing** when the verdict prints `STOP` (two rounds in a row did not win), when the rounds
+agreed in step 1 are spent, or when the user says that it is good. After a `STOP`, tell the user what
+the council still finds and offer another direction. Do not go on polishing.
+
+## 6. Accept
+
+All four, on the version you deliver:
+
+1. It won a council **against round 00**. If its last one was against a later round, run another
+   with the next round number and the same capture.
+2. `defects.mjs` finds nothing new against round 00.
+3. Every test that passed in step 2 passes, and every control, state and keyboard path of the screens
+   still works. Nothing real was replaced by a mock.
+4. The user has seen the before/after page and says yes.
+
+A score is not on the list: a model gives the same picture another number the next time.
+
+**What may not change:** business logic, APIs, the data shown, routes, keyboard access, and
+information that only this product has. Looking like any other dashboard is a loss.
+
+## 7. Deliver
+
+A draft pull request that you do not merge. At the top of its body, the before/after page:
 
 ```
-python3 "$SKILL_DIR"/scripts/ledger.py ui-hill-climb/ledger.jsonl
+node <skill>/scripts/compare.mjs --before ui-hill-climb/rounds/00 --after ui-hill-climb/rounds/07 \
+  --out ui-hill-climb/rounds/page --ledger ui-hill-climb/ledger.jsonl --round 7 --title "Runs, before and after"
 ```
 
-It prints, per round, the median per category, the minimum category, the pairwise win rate
-against the baseline, and the control drift per reviewer, and flags score movements inside the
-noise floor.
+It opens from the disk and can be published as a folder. Publish it only with the yes of step 1, and
+update the same page after later rounds. If the base branch moved, capture both again and judge those.
 
-## The loop
-
-Each round:
-
-1. Read the council's findings. Keep the ones at least two reviewers raise, or one reviewer raises
-   with a concrete, checkable defect (a contrast ratio, a misalignment, an overflow). Drop taste
-   disagreements that no two reviewers share.
-2. Order them: broken or regressed > structural (hierarchy, layout, navigation, density) >
-   systemic (tokens, components) > cosmetic. Fix structural problems before polishing.
-3. Implement in tokens and shared components so the fix lands on every screen that uses them.
-4. Run the app's tests and any typecheck/lint the repository has. A failure stops the round.
-5. Capture a fresh round directory. **Never reuse an earlier capture as evidence of the current
-   code.**
-6. Run the council and append to the ledger.
-7. Write two lines in `ui-hill-climb/ROUNDS.md`: what changed, and what the evidence says.
-
-Stop climbing a direction when two consecutive full rounds move neither the pairwise win rate nor
-any category beyond the noise floor. Then either change the direction (go back to Round 1 with what
-was learned) or stop.
-
-## Acceptance
-
-Scores are a signal; acceptance needs all of:
-
-- **Pairwise:** the candidate beats the baseline on at least 80% of screens for a majority of
-  reviewers, and no screen loses for a majority.
-- **Scores:** median ≥ 9 across categories, no category below 8, and the gain over round 0 larger
-  than the noise floor. A 9 inside the noise is not a 9.
-- **Objective:** `report.json` has no horizontal overflow, clipping or text overflow at any
-  captured viewport, and no console error the baseline did not have. No new axe violation of
-  impact `serious` or `critical`.
-- **Function:** every test that passed at round 0 passes. Every control, state (loading, empty,
-  error, success), and keyboard path of the screen set still works; nothing real was replaced by a
-  mock.
-- **Human:** the final before/after is shown to the user. They accept; the skill does not.
-
-## What must not change
-
-Business logic, APIs, data shown, routes, and working flows. Keyboard access and focus order.
-Domain-specific information the redesign finds inconvenient. A generic SaaS dashboard is a
-regression for a product that was not one: reviewers score *product identity* for this reason.
-
-## Deliverables
-
-1. The branch, and a PR opened as draft and never merged by the skill.
-2. **A before/after page, linked from the PR body, every time a PR is opened or a round is pushed to
-   it.** A reviewer who has to check out two trees to see the change does not see it; scores and
-   prose about a design are no substitute for the pictures. Capture the PR's base and its head back
-   to back on one stack state (never an earlier round's capture as the head), then:
-
-   ```
-   node "$SKILL_DIR"/scripts/compare.mjs --before <base capture> --after <head capture> \
-     --out <dir> --ledger ui-hill-climb/ledger.jsonl --round <n> --title "<Area>, before and after" \
-     --note "<what the PR changes, one sentence>"
-   ```
-
-   It writes `index.html`, `data.json`, `files.json` and the PNGs. Every screen of the set is on
-   it: an unchanged screen is the evidence nothing regressed. Publish the directory as one page
-   (in Claude Code: the Artifact tool with `index.html` as `file_path`, `root` set to the
-   directory, and `files.json`'s entries other than `index.html` as `files`; the directory must be
-   under the working directory, so put `<dir>` somewhere it ignores, such as `_output/`). Where the
-   host cannot publish a page, attach the directory to the PR as an artifact of its CI or commit it
-   to a branch of its own, never to the PR's. Put the link at the top of the PR body, and say that
-   the page is private until shared when the host makes it so. A later round republishes to the
-   same page (the same `file_path`), so the link in the body stays the current one.
-3. The ledger summary: scores per round, pairwise win rate, noise floor, and the findings that
-   drove each structural change.
-4. `DIRECTION.md`, summarized in the PR.
-5. Functional and accessibility validation: tests, `report.json` diff, axe diff.
-6. What is still wrong, and the tradeoffs taken.
-
-## Optional tools
-
-- Visual-diff in the app's own tests after acceptance: Playwright `toHaveScreenshot()` on the screen
-  set keeps the new design from regressing.
-- Design-exploration tools (Magic Patterns, Superdesign prompt libraries) for generating
-  alternative directions when Round 1 needs a structural change. They propose; the council and
-  the gates still decide.
+Then the direction in a few lines, the verdict as printed, the reviewers and their models (say it if
+they are all of one family), what the checks and tests gave, and what is still wrong.
