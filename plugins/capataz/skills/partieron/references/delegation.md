@@ -56,8 +56,8 @@ containers escape the limit, and the ones a dead suite left behind are yours to 
 ## Models
 
 If the session's rules name a model for a kind of work (writing code, review, mechanical edits,
-prose), use it. Otherwise use the session's model. Raise the reasoning effort for the subtlest
-work, and lower it for mechanical edits. If a model is refused, use the session's and say so. For a
+prose), use it. Otherwise use the session's model. Set a reasoning effort only when those rules or
+the user name one: otherwise the host decides. If a model is refused, use the session's and say so. For a
 second opinion prefer another vendor's model if there is one.
 
 ## While they run

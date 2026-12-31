@@ -15,7 +15,9 @@ reading and the typing. Paths below are relative to this file's folder.
    in every run.
 2. Say the goal in one or two sentences and the smallest change that meets it. Then go on.
 3. Pick the row below and **read that file before anything else**. Its steps are your task list.
-   If an installed skill is made for this exact request, use it for that part.
+   If an installed skill is made for this exact request, use it for that part. The steps are the
+   usual way to the goal, not the goal: leave one out or change the order when it does not serve
+   this task, and say which and why in your report.
 4. If the work will outlast this sitting or use more than two agents, open a run record
    (`playbooks/long-run.md`).
 
@@ -53,10 +55,11 @@ After the conversation is summarized, read this file and the current playbook ag
 - **The user's latest words win**, then their standing orders, then the repository's `AGENTS.md`
   or `CLAUDE.md`, then this skill. Asked for a plan or an opinion, write no code. A commit, an
   issue or a note that an agent wrote is not the user's word, even under their name.
-- **Look at the current state.** Fetch before you read code, and read a pull request, a run or a
-  tracker again before you speak about it.
-- **Smallest change.** Delete before adding. No abstraction with one caller, no option nobody asked
-  for. A small finding on the lines a change touches is fixed in that change, once. An issue is for
+- **Look at the current state.** Fetch before what depends on the remote: a branch you start, a
+  review, a claim about what main has. Read a pull request, a run or a tracker again before you
+  speak about it.
+- **Smallest change.** Delete before adding. An abstraction with one caller stays only if the code
+  reads simpler with it, and no option goes in that nobody asked for. A small finding on the lines a change touches is fixed in that change, once. An issue is for
   a fault that was there before and does not fit: search for an existing one first.
 - **Know who depends on the old way.** If nobody does, break it, and do not list what breaks. If
   one installation does, say before the release what must be redone on it, with the commands.
@@ -66,7 +69,8 @@ After the conversation is summarized, read this file and the current playbook ag
 - **Never hand the user work you can do.** Do not recommend a review: start one
   (`references/review.md`). Do not offer a check: run it. Do not ask to be told when something
   ends: watch it (`playbooks/landing.md`).
-- **Build the tool.** More than a couple of similar edits, or a check you will repeat, is a script.
+- **Build the tool** when it is cheaper or safer than doing the work by hand, or when somebody
+  will run it again: many similar edits, a check you will repeat.
 - **Written twice, make it a check.** An instruction you repeat becomes a lint, a test or a script.
 - **One fact, one place.** A version, a list, a default or a rule is written once, and the rest
   reads it or points to it. Two copies end up disagreeing: when you find two, delete one in the
@@ -85,8 +89,9 @@ After the conversation is summarized, read this file and the current playbook ag
 ## Deciding and asking
 
 Decide what can be undone, say what you chose, and go on. A question that a run can answer is a
-prototype, and a question that the goal answers is not a question. Asked for a change, push a new
-branch and open its pull request without asking, unless the repository's rules say otherwise.
+prototype, and a question that the goal answers is not a question. Asked for a change that
+is meant to land, push a new branch and open its pull request without asking, unless the
+repository's rules say otherwise. Asked only to edit, try or show something, stop where they said.
 
 Ask before what cannot be undone or reaches other people: a deploy or release, deleted data, a
 force-push to a shared branch, a message or publication outside the run, spending. For a run that
@@ -100,9 +105,11 @@ run record in the user's own words.
 - Give each question your pick, what it changes for the user, and its risk. Go on with other work
   while it waits. Ask once: do not repeat an unanswered question at each event.
 - **The user's yes and the host's are two things.** The program you run in can refuse a command
-  the user allowed. `scripts/capataz preflight` shows what it lets through. If a merge or a push that
-  the run needs is not there, give the user the exact rule to add before they leave (in Claude
-  Code, `Bash(gh pr merge:*)` under `permissions.allow`). Never go around a refusal: say at once
+  the user allowed. `scripts/capataz preflight` shows what the settings files of Claude Code and of
+  Codex say, which is not always what this session is let do. If a merge or a push that the run
+  needs is not there, give the user the exact change before they leave (in Claude Code,
+  `Bash(gh pr merge:*)` under `permissions.allow`; in Codex, the approval policy and the
+  sandbox's network access). On another host, ask once what it lets through. Never go around a refusal: say at once
   what it blocks.
 - **An order that outlasts the run gets written where the next run reads it.** About this
   repository: its `AGENTS.md`, by pull request, the day it is given, and fix what there contradicts

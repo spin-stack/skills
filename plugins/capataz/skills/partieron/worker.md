@@ -25,7 +25,8 @@ landing, go only if you may push.
 
 ## How you change code
 
-1. **Look before writing.** Fetch, then read the code you change and its callers at the current base.
+1. **Look before writing.** Read the code you change and its callers at the current base. Fetch
+   first when you start a branch or when the base may have moved.
 2. **Find the first wrong decision, not the place it showed.** Ask whether the state that broke is
    allowed. If it is, handle it there. If it should not exist, find what made it. A guard, a retry,
    a swallowed error or a clamp usually hides a bug. Then look for the same fault elsewhere.
