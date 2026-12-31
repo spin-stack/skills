@@ -1,109 +1,131 @@
 ---
 name: website-docs-sync
-description: Bring the Spinbox documentation site (spin-stack/website) up to a spin release - usually the one the user's installed `spin` binary reports - and prove every hand-written page says only what that release does. Moves the spin pin, regenerates the reference, sorts refgen's findings into hard failures and stale reads, fans the pages out to agents on disjoint files, checks the prose's inline commands against the real binary, verifies each change against the source, and lands it on the daily sync's pull request. Use when the user asks whether the docs are current, to validate or update the website against spin or a new release, why the sync PR is red, or in Spanish (validar la documentación, la doc está actualizada, actualizar el website con spin, el PR de sync está en rojo).
+description: "Only for spin-stack/website, the Spinbox documentation site. Brings it up to a spin release: moves the pins, regenerates the reference, corrects the hand-written pages against the source and that release's CLI, and opens one pull request to main. Use there for: are the docs current, validate the docs, why is the sync red; la documentación está al día, actualizar el website. Not for other docs."
 license: MIT
-metadata:
-  version: "1.0.0"
-  type: workflow
-  requires: go,git,gh,task,spin
 ---
 
 # Website docs against a spin release
 
-The website already holds itself to spin: `refgen` regenerates `reference/` and fails on every
-hand-written line the sources no longer support. This skill is the run around it. Read the
-website's `AGENTS.md` and `README.md` first; they are the rules for every page edit below, and
-they win over this file.
+The site holds itself to spin: `refgen` writes `reference/`, and fails on each hand-written line that
+the sources no longer support. This skill is the run around it.
 
-Run Go commands with `export PATH=$HOME/go/bin:$PATH` and `SOURCES_TOKEN=$(gh auth token)`.
+**First, the place.** Run `git remote get-url origin`. If it is not `github.com/spin-stack/website`,
+and the user did not point you to a checkout of it, say in one sentence that this skill serves only
+that repository, and stop. spin is private: if `gh repo view spin-stack/spin` fails, stop too and
+say so, because no page can be verified without it.
 
-## 1. Name the target
+Then read the website's `AGENTS.md`. It holds the rules for every edit below, and it wins over this
+file.
+
+## 1. Look at the state
 
 ```bash
-spin version                                    # release and commit the user runs
-grep -A4 'name: spin$' versions.yaml            # what the site documents
 gh release list -R spin-stack/spin -L 3
-gh pr list -R spin-stack/website --head sync/sources
+gh api repos/spin-stack/website/contents/versions.yaml -H 'Accept: application/vnd.github.raw' | grep -A3 'name: spin$'
+gh pr list -R spin-stack/website --state open
+gh api repos/spin-stack/website/compare/main...sync/sources --jq '"sync/sources: \(.ahead_by) ahead of main, \(.behind_by) behind"'
+gh run list -R spin-stack/website --workflow sync.yml --status completed -L 3
 ```
 
-The target is the binary's release. When the newest release is past it, say so: `tools/sources
--bump` moves only to the newest.
+The site documents spin's newest release, whatever `spin` is installed here.
 
-## 2. Branch where the fix will land
+| What you see | What to do |
+|---|---|
+| main pins the newest release, and no pull request is open for it | The pins are current. Asked only that, answer with the two versions and stop. Asked to validate the pages, branch from `origin/main` and go to step 3. |
+| An open `docs/spin-*` pull request | Somebody is on it. Say who, and continue it only if the user says so. |
+| An open pull request of `sync/sources`, and the branch is 0 behind main | Its pins and its reference are good. Branch from `origin/sync/sources` and go to step 3. |
+| The same, but the branch is behind main | Do not build on it. Branch from `origin/main`. |
+| No open pull request of `sync/sources` | The branch is a leftover, whatever it holds. Branch from `origin/main`. |
 
-The daily sync force-pushes `sync/sources`, and its PR is where page fixes for a new release ride
-(`AGENTS.md`). Branch from it, not from `main`:
+**If the last sync run failed**, nothing moves the site until somebody does. Name the failing step
+to the user, as a finding apart from the pages:
 
 ```bash
-git fetch origin && git switch -c docs/spin-<release> origin/sync/sources
-go run ./tools/sources -bump spin               # pin to the newest release, fetch it
-task reference 2>&1 | tail -40
+gh run view <id> -R spin-stack/website --json jobs --jq '.jobs[].steps[] | select(.conclusion == "failure") | .name'
 ```
 
-When refgen fails before it reaches the pages (a fetch, the image catalog, a signature), the
-tooling is behind, not the docs. Fix it at its source and never skip a check. Seen: go-tools'
-`sigcheck` accepted only P-256 after spin's catalog moved to P-384; `go get
-github.com/spin-stack/go-tools@latest && go mod tidy` fixed it.
+A failed `Bump the pins` will fail in step 2 as well: fix that first. A failure of a token is the
+owner's to repair, and does not stop the run.
 
-Commit the mechanical part alone (pin, go.mod, regenerated `reference/`, shots, openapi) before
-any page edit, so the review sees generated and hand-written changes apart.
+## 2. Move the pins
+
+```bash
+work=${XDG_CACHE_HOME:-$HOME/.cache}/website-docs-sync && mkdir -p "$work"
+git fetch origin && git worktree add "$work/site" -b docs/spin-<release> <the branch from step 1>
+cd "$work/site"
+export PATH=$HOME/go/bin:$PATH SOURCES_TOKEN=$(gh auth token)
+task sources:bump && grep -A3 'name: spin$' versions.yaml
+task reference
+```
+
+- **Read the pin back.** `sources:bump` exits 0 and leaves the pin when the release has no
+  screenshots yet: its line says `stays at`. Then wait for them or stop, and say which.
+- Read the `note` of each entry that moved. Some ask for more, as a package to move with it.
+- When `task reference` stops before it reaches the pages (a build, a fetch, a signature), the tool
+  is behind the release, not the docs. Fix it at its source, and never skip a check.
+- Commit the mechanical part alone, before any edit to a page: the pins, `reference/` and the
+  generated data.
 
 ## 3. Sort the findings
 
 ```bash
-go run ./tools/refgen -spin .sources/spin -terraform .sources/spin-terraform-aws \
-  -brand .sources/brand -shots .sources/spin-site-shots -check > refgen.txt 2>&1
-grep -c 'changed since' refgen.txt              # stale reads
-grep -v 'changed since' refgen.txt | grep refgen: # hard failures
+task reference:check > "$work/refgen.txt" 2>&1
+grep 'changed since' "$work/refgen.txt"                     # stale reads
+grep '^refgen:' "$work/refgen.txt" | grep -v 'changed since'  # hard failures
 ```
 
-- **Hard failures**: a command or flag the CLI lost, a `feature:` link to a row that was renamed
-  or removed, a `figures.txt` constant that moved, a built feature no page links (`unsaid.txt`).
-  Find the spin commit behind each (`git -C .sources/spin log --oneline <old>..<new> -- <path>`)
-  and read its message: a removal says what replaced it.
-- **Stale reads**: each line names a page, a source file and the exact `git diff` to read.
+If it failed and both lists are empty, it stopped earlier: read the end of the file.
 
-`figures.txt` and `unsaid.txt` are shared by every page: you edit them, nobody else. A moved
-constant is one line in `figures.txt`; check the value is the same before repointing it.
+- **A hard failure** is a command, a flag, a board row or a constant that is gone or moved. Find the
+  spin commit behind it, `git -C .sources/spin log --oneline <old>..<new> -- <path>`. A removal's
+  message says what replaced it.
+- **A stale read** names a page, a source file and the `git diff` to read.
 
-## 4. Check the prose against the binary
+## 4. Check the commands in the prose
 
-refgen checks commands in `bash` blocks. The script checks the ones quoted inline:
+refgen checks the commands in `bash` blocks. This checks the ones quoted inline:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/skills/website-docs-sync/scripts/inline_commands.sh" <website> "$(command -v spin)"
+<this folder>/scripts/inline_commands.sh "$work/site"
 ```
 
-It checks itself on a command no spin has before it trusts an empty result.
+It takes the CLI of the release that `versions.yaml` pins, from that release and into its own cache,
+and prints its path on the first line. The installed `spin` stays as it is, and a binary of another
+release is refused. Use that path for every `--help` below. Exit 1 is commands that the release does
+not have; exit 2 is that nothing was checked.
 
-## 5. Fan the pages out
+## 5. Read the pages in parallel, write them alone
 
-Group the pages with findings by section (`use/`+quickstart, `security/`, `concepts/`, `admin/`,
-`overview/`+`aws/`), one agent each, on the same checkout. Each brief says:
+Give the pages with findings to agents by section, five at most, fewer on a machine in use. **They
+read and propose; you are the only writer in the checkout.** Each brief says:
 
-- Read the website's `AGENTS.md`; grep `refgen.txt` for your pages; read every diff it names.
-- Check each claim against the source line, each command with `spin <cmd> --help`; a `feature:`
-  link names a row of `src/data/features.json` exactly.
-- After correcting a page: `go run ./tools/refgen -spin .sources/spin -terraform
-  .sources/spin-terraform-aws -reviewed <page>` (stamps that page only). Verify with the
-  `-check` run above, grepped for the page.
-- Edit only your pages. Never `task reference` or `task check` (they write generated files),
-  never commit, stash, reset or switch branches. Report each change with the line that proves it.
+- Read the website's `AGENTS.md`, your pages, and every diff that `refgen.txt` names for them.
+- Check each claim against its source line, and each command with `<the path from step 4> <command>
+  --help`.
+- Change no file. For each correction return the page, the line, the text now, the text proposed, and
+  the source file and line that prove it.
 
-Pass the hard failures that sit on a page to that page's agent, with the spin commits behind them.
+For each proposal, open the source line before you write it, and drop what the source does not say.
+Then stamp the page, `task reviewed PAGE=src/content/docs/<page>`. Stamp only a page that was read
+whole against its diffs. `tools/refgen/figures.txt` and `tools/refgen/unsaid.txt` belong to every
+page: edit them last. A constant that moved is one line there, once its value is known to be the same.
 
-## 6. Verify, then land
+## 6. Land it
 
-`AGENTS.md`: an agent's audit is right about half the time. For each change an agent reports,
-open the source line it cites. Revert what the source does not say.
-
-Then: link from the new pages the board rows they now explain, and add to `unsaid.txt` only the
-built rows still without a page. Run `task check` until green, commit by section, push, and open
-one PR against `main` that names the release and the pages changed; close or point the sync PR at
-it, since the next sync run writes over `sync/sources`. The repository is public: nothing of
-spin's in the PR but what the pages publish (`task exposure`).
+1. Link from the pages the board rows they now explain. Add to `unsaid.txt` only a built row that
+   still has no page.
+2. Run step 4 again, then `task check`, until both pass. Commit by section.
+3. Push, and open one pull request to `main` that names the release and what changed for a reader.
+   The repository is public and spin is not: before you push, read the diff and the messages for
+   anything of spin's that the pages do not publish. `task exposure` finds only what is public
+   already: run it after. If the sync has a pull request open, say that this one replaces it. Never
+   push to `sync/sources`, which the sync writes over.
+4. Watch it to the end, `gh pr checks <number> -R spin-stack/website --watch`, and fix what fails. Say
+   it is ready only when every check has passed. **The user merges**, unless they told you to.
+   Remove the worktree once it is merged.
 
 ## Report
 
-The release documented before and after, the tooling fixed, per page what changed and why, what
-an agent proposed that the source refuted, and the `unsaid.txt` lines left.
+The release documented before and after, the state of the pull request's checks, what changed for a
+reader page by page, the tool or the sync step that was broken, what an agent proposed and the source
+refuted, and the rows still in `unsaid.txt`.

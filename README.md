@@ -23,7 +23,7 @@ Two plugins only work inside a [spin-stack](https://github.com/spin-stack) check
 | Plugin | What it does |
 |---|---|
 | [versions-review](plugins/versions-review/skills/versions-review/SKILL.md) | Finds what every `versions.yaml` of the organization pins behind its upstream, and what two repositories pin differently, asks once about one table, and opens one PR per repository. |
-| [website-docs-sync](plugins/website-docs-sync/skills/website-docs-sync/SKILL.md) | Brings the Spinbox documentation site up to a `spin` release. |
+| [website-docs-sync](plugins/website-docs-sync/skills/website-docs-sync/SKILL.md) | Brings the Spinbox documentation site up to a `spin` release: pins, reference, and the pages checked against that release's source and CLI. |
 
 ## Install
 
