@@ -1,120 +1,75 @@
-# Test-pruning campaign
+# Prune every test of a subsystem
 
-Campaign mode prunes one subsystem's whole test surface in one PR: a plugin,
-package, service, module, or one core area. The value bar, retention bar,
-candidate evidence, and validation in [SKILL.md](SKILL.md) apply to every
-lane. This file adds the order of work and the lessons of a full campaign.
-Each step ends on its completion criterion; do not start the next step early.
+For all the tests that one package, service or module owns. The proof and the retention bar are in
+[SKILL.md](SKILL.md), the patterns and the evidence in [references/audit.md](references/audit.md).
+How the work is cut into pull requests, takes changes from main and is counted belongs to the
+repository, or to the campaign that called this one. Finish each step before the next.
 
 ## 1. Baseline
 
-Record the subsystem's test and support line counts and every test file's
-pass/fail state at a pinned `main` SHA. Keep baseline failures in their own
-list: they are often real product bugs, not stale tests.
+Run every test file at one commit and write down the result. Failures get a list of their own.
 
-Done when every in-scope test file has a recorded baseline result.
+Done when every test file has a result.
 
-## 2. Lanes and inventory
+## 2. Lanes
 
-Split the surface into **lanes** along production owner boundaries, not file
-prefixes or directory names. For a messaging integration, for example, lanes
-might be accounts, commands, context, dispatch, inbound, outbound,
-persistence, transport, shared, harness, and live/QA scenarios. Include the subsystem's cases at shared core boundaries and its QA
-and live-proof harness tests.
+Split the tests by the production code that owns the behavior, not by file name. Include the
+subsystem's cases in shared suites and in the end-to-end tests.
 
-Done when every test file and QA scenario the subsystem owns belongs to exactly
-one lane.
+Done when every test file is in exactly one lane.
 
-## 3. Read-only ledger per lane
+## 3. Ledger
 
-Assign each lane to a separate read-only review when parallel agents are
-available; otherwise process the lanes serially without overlapping edits. The
-reviewer reads every assigned test in full, including parameter tables, and
-also reads the production owners, entry points, callers, history, and CI
-routing. Each test declaration goes into a written **ledger** with one mark. A parameterized or table-driven test (`it.each`, `@pytest.mark.parametrize`,
-Go table tests, JUnit `@ParameterizedTest`, and similar) is one declaration
-unless its rows need different marks; then mark each row.
+Read-only, one reader for each lane, in parallel where agents are available. Every test gets a line
+with one mark. A table-driven test is one line, unless its rows need different marks.
 
-- `R`: retain, naming the contract and the bug it catches; a retained test that
-  only moves to a better-named file stays `R` with the move noted;
-- `F`: retain the contract but repair the assertion, such as a vacuous negative
-  that passes when only one of several items is missing;
-- `C`: consolidate, naming the owner that absorbs the assertion first: a sibling
-  table case, a stronger boundary suite, or the shared owner in another package;
-- `D`: delete, naming the proof that remains, or why no contract exists.
+- `R` retain: the behavior, and the bug it would catch. A move to a better file is still `R`.
+- `F` fix: the behavior is right and the assertion is not, such as a negative test that cannot fail.
+- `C` consolidate: the test or table that takes the assertion.
+- `D` delete: the test expected to fail in its place.
 
-Judge a test by its assertions, not its name. A test named for
-retiring a progress window asserted the window was _not_ cleared.
+`C` and `D` are proposals until step 5. Judge by what a test asserts, not by its name.
 
-Done when every declaration in the lane has a mark and an evidence line.
+Done when every test in the lane has a mark and a line of evidence.
 
-## 4. Layer plan per lane
+## 4. Layers
 
-Treat the per-test ledger as input, not as the edit list. A second read-only
-pass, starting from the ledger, looks for the redundant **layer**: for
-example, several suites that replay the same shared helper through one mocked
-collaborator, sitting next to stronger suites that exercise the real stream or
-an HTTP fixture. Name the
-**keeper** suite for each contract. Prefer the real transport boundary with a
-fake network over a mocked collaborator. Correct any ledger errors this pass
-finds.
+Read the ledger again for whole layers that repeat: several suites that drive one shared helper
+through the same mock, beside a suite that drives the real one. Name the **keeper** of each behavior.
+Prefer the real transport with a fake network to a mocked collaborator.
 
-Done when each lane plan names its retired files, its keeper per contract, the
-assertions to carry into keepers, and the test-only production seams unlocked.
+Done when each lane names its keepers, the assertions they take over, the files that go, and the
+exports and hooks that go with them.
 
-## 5. Cutover
+## 5. Prove and cut
 
-Edit lane by lane. Serialize changes to shared harnesses and support files
-through one owner. With each lane, remove the test-only production seams it
-unlocks: injection parameters, getters, reset exports, and indirection layers.
-Register moved suites in CI routing and any test inventories. Update any
-coverage or size baselines the repository enforces. Put durable
-test-ownership rules in the subsystem's contributor guidance (`AGENTS.md`,
-`CLAUDE.md`, `CONTRIBUTING.md`, or equivalent), drawn from mistakes this
-campaign actually found.
+One lane at a time. Put the assertions in the keepers. With the old tests still in the tree, break
+each behavior that a `C` or a `D` asserts. Delete only what a keeper caught. A break that no keeper
+catches turns its line back to `R`, or sends the assertion to a keeper and the break again.
 
-Done when every lane plan is applied and each lane's keepers pass.
+Shared harness files have one editor at a time. Update CI and any list of tests for the suites that
+moved, and write in the subsystem's `AGENTS.md` or `CLAUDE.md` who owns which behavior.
 
-## 6. Preservation review
+Done when every deleted test has, in the ledger, its break and the keeper that failed.
 
-Before claiming completion, have independent reviewers compare deleted
-coverage against the keepers, one reviewer per boundary group. They look for
-contracts that lost their only proof. They also look for new assertions that
-cannot fail, such as a rejection row the production code never reaches.
-Expect this review to find real gaps; it is not a formality.
+## 6. Look for what was lost
 
-For each restored contract, make one deliberate **mutation** of the production
-owner and confirm the keeper goes red. Then restore the source byte for byte.
+A reviewer who did not write the ledger takes the deleted tests and the keepers, without the verdicts.
+They choose breaks of their own from what the deleted tests asserted, and look for new assertions that
+cannot fail. Expect real gaps.
 
-Done when every reported gap is restored or rejected with source evidence, and
-every restored contract has a caught mutation.
+Done when each gap is guarded again, with a break that proves it, or is refused with evidence from
+the source.
 
-## 7. Product defects
+## 7. Product bugs
 
-A baseline failure that survives into a keeper is a bug report. Fix it at its
-owner as a separate commit, and prove it through the real user flow, with a
-**control** run that reverts the fix and shows the old behavior. Record
-unrelated product discrepancies you find as follow-ups instead of fixing them
-in the campaign.
+A baseline failure that a keeper still shows is a bug. Fix it where it belongs, in a commit of its
+own, with the test failing before and passing after. Unrelated problems go in the report.
 
-Done when each repaired defect has a failing control and a passing candidate
-on the same harness.
+## 8. Close
 
-## 8. Reconcile and hand off
+If main changed a test that you deleted, leave it deleted, bring the new assertion to the keeper, and
+probe it. Run the whole subsystem again on the final code.
 
-Campaigns outlive many `main` commits. Merge `main` rather than rebasing a
-long, many-commit campaign. When `main` modified a file the campaign
-deleted, keep the deletion. Port the new contract into the keeper instead, and
-confirm every new regression `main` added still has a home. Rerun the whole
-subsystem suite and repeat live proof on the merged head.
-
-Expect review tooling to see a truncated file list on a diff this large.
-Record maintainer decisions for generic compatibility flags in the PR evidence
-rather than editing gates.
-
-Hand off with the [SKILL.md](SKILL.md) report, plus:
-
-- baseline and final test/support line counts, with production counted separately;
-- lanes, retired layers, and keepers;
-- preservation gaps found and their mutations;
-- product defects with control and candidate proof.
+Report as in [references/audit.md](references/audit.md), with the lanes, the layers that went and
+their keepers, and the gaps that step 6 found.

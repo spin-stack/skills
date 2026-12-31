@@ -17,7 +17,7 @@
     },
     {
       "name": "test-audit",
-      "description": "Review and improve test value by finding low-value, implementation-coupled, or duplicative tests and their test-only production seams.",
+      "description": "Judge whether tests earn their place and prune the ones that do not, with one rule for deleting: break the code and show that another test catches it.",
       "author": {
         "name": "spin-stack"
       },
