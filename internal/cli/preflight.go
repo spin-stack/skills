@@ -185,8 +185,11 @@ var (
 // The top-level keys of Codex's config.toml that decide what runs without asking, and the one of
 // its workspace sandbox that decides whether a push can reach the network.
 var (
-	codexKey     = regexp.MustCompile(`(?m)^(approval_policy|sandbox_mode)\s*=\s*(.+?)\s*$`)
-	codexNetwork = regexp.MustCompile(`(?m)^network_access\s*=\s*(true|false)`)
+	codexKey = regexp.MustCompile(`(?m)^(approval_policy|sandbox_mode)\s*=\s*(.+?)\s*$`)
+	// The three ways TOML spells the key of that one table. A profile's table has another name.
+	codexSandboxTable = regexp.MustCompile(`(?ms)^\[sandbox_workspace_write\][^\n]*\n(.*?)(?:^\[|\z)`)
+	codexNetworkIn    = regexp.MustCompile(`(?m)^network_access\s*=\s*(true|false)`)
+	codexNetworkTop   = regexp.MustCompile(`(?m)^sandbox_workspace_write(?:\.network_access\s*=\s*|\s*=\s*\{[^}\n]*\bnetwork_access\s*=\s*)(true|false)`)
 )
 
 // host is what the settings files of each host say. It reads files, not the session: a flag, a
@@ -253,21 +256,31 @@ func (p preflight) codex() (found bool) {
 			p.say("Codex %s: not read", path)
 			continue
 		}
-		// The keys before the first table are the top level; a profile's are not this session's.
-		top, _, _ := strings.Cut("\n"+string(text), "\n[")
-		var said []string
-		for _, m := range codexKey.FindAllStringSubmatch(top, -1) {
-			said = append(said, m[1]+" "+strings.Trim(m[2], `"'`))
-		}
-		if m := codexNetwork.FindStringSubmatch(string(text)); m != nil {
-			said = append(said, "network_access "+m[1])
-		}
-		if said == nil {
-			said = []string{"neither approval_policy nor sandbox_mode is set, so Codex's defaults hold"}
-		}
-		p.say("Codex %s: %s", path, strings.Join(said, ", "))
+		p.say("Codex %s: %s", path, strings.Join(codexSettings(string(text)), ", "))
 	}
 	return found
+}
+
+// codexSettings is what a config.toml sets for every session: the keys before its first table,
+// and the network access of the workspace sandbox's own table. What a profile sets is left out,
+// since it holds only for a session started with that profile.
+func codexSettings(text string) []string {
+	top, _, _ := strings.Cut("\n"+text, "\n[")
+	var said []string
+	for _, m := range codexKey.FindAllStringSubmatch(top, -1) {
+		said = append(said, m[1]+" "+strings.Trim(m[2], `"'`))
+	}
+	if m := codexNetworkTop.FindStringSubmatch(top); m != nil {
+		said = append(said, "network_access "+m[1])
+	} else if table := codexSandboxTable.FindStringSubmatch(text); table != nil {
+		if m := codexNetworkIn.FindStringSubmatch(table[1]); m != nil {
+			said = append(said, "network_access "+m[1])
+		}
+	}
+	if said == nil {
+		return []string{"neither approval_policy nor sandbox_mode is set, so Codex's defaults hold"}
+	}
+	return said
 }
 
 func (p preflight) repository(ctx context.Context) {
