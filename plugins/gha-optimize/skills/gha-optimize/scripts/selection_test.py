@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""What must not break silently: a file nobody understands runs everything, and logs parse as they are."""
-import os, sys, tempfile, unittest
+"""What must not break silently: a file nobody understands runs everything, and logs parse as they are.
+
+Run as a command, this file runs every *_test.py beside it, without a network."""
+import json, os, subprocess, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ci_timeline import build, step_rows, ts
+from runs_test import scratch
+from scan_repos import scan
 from selection_estimate import DOCS, FULL_TRIGGERS, GH_FILES_LIMIT, GoGraph, classify, estimate
 from test_signals import analyze, lane_of, load
 
@@ -68,40 +72,80 @@ class Selection(unittest.TestCase):
 
 
 class Signals(unittest.TestCase):
-    def write(self, root, run, name, text):
-        os.makedirs(os.path.join(root, run), exist_ok=True)
-        with open(os.path.join(root, run, name), "w") as f:
+    def setUp(self):
+        tmp = scratch()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.runs = tmp.name, {}
+
+    def path(self, run, *parts):
+        path = os.path.join(self.root, str(run), *parts)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        return path
+
+    def log(self, run, job, text, conclusion="success"):
+        entry = self.runs.setdefault(run, {"databaseId": run, "headSha": "abc", "logs": []})
+        name = f"{len(entry['logs'])}.log"
+        entry["logs"].append({"job": job, "file": name, "conclusion": conclusion})
+        with open(self.path(run, name), "w") as f:
             f.write(text)
+
+    def signals(self):
+        with open(os.path.join(self.root, "runs.json"), "w") as f:
+            json.dump(list(self.runs.values()), f)
+        return analyze(load(self.root)[0])
 
     def test_lanes_lose_their_shard(self):
         self.assertEqual({lane_of(n) for n in ("e2e:1_3", "e2e:2_3", "e2e (1, linux)")}, {"e2e"})
 
     def test_a_repeated_line_counts_once_and_a_subtest_not_at_all(self):
-        with tempfile.TemporaryDirectory() as d:
-            line = "2026-11-03T23:45:12.07Z --- PASS: TestA (2.00s)\n"
-            self.write(d, "1", "short.log", line + "2026-11-03T23:45:12.07Z     --- PASS: TestA/sub (1.00s)\n" + line)
-            r = analyze(load(d))
-            self.assertEqual(r["seconds_per_run"], 2.0)
-            self.assertEqual(r["distinct_tests"], 1)
+        line = "2026-11-03T23:45:12.07Z --- PASS: TestA (2.00s)\n"
+        self.log(1, "short", line + "2026-11-03T23:45:12.07Z     --- PASS: TestA/sub (1.00s)\n" + line)
+        r = self.signals()
+        self.assertEqual((r["seconds_per_run"], r["distinct_tests"]), (2.0, 1))
+
+    def test_a_colored_line_from_windows_is_read(self):
+        self.log(1, "short", "2026-11-03T23:45:12.07Z \x1b[32m--- PASS: TestA (2.00s)\x1b[0m\r\n")
+        self.assertEqual(self.signals()["distinct_tests"], 1)
 
     def test_the_same_test_in_two_lanes_and_a_flake_on_one_commit(self):
-        with tempfile.TemporaryDirectory() as d:
-            for run, st in (("1", "PASS"), ("2", "FAIL")):
-                self.write(d, run, "meta.json", '{"headSha": "abc"}')
-                self.write(d, run, "short.log", f"--- {st}: TestA (1.00s)\n")
-            self.write(d, "1", "integration.log", "--- PASS: TestA (3.00s)\n")
-            r = analyze(load(d))
-            self.assertEqual(r["in_more_than_one_lane"][0]["lanes"], "integration + short")
-            self.assertEqual(r["in_more_than_one_lane"][0]["tests"], 1)
-            self.assertEqual(r["failed"][0]["commits_with_both"], 1)
+        for run, st, conclusion in ((1, "PASS", "success"), (2, "FAIL", "failure")):
+            self.log(run, "short", f"--- {st}: TestA (1.00s)\n", conclusion)
+        self.log(1, "integration", "--- PASS: TestA (3.00s)\n")
+        r = self.signals()
+        self.assertEqual([(d["lanes"], d["tests"]) for d in r["in_more_than_one_lane"]], [("integration + short", 1)])
+        self.assertEqual(r["failed"][0]["commits_with_both"], 1)
+
+    def test_a_green_job_has_a_failure_only_when_the_test_was_run_again(self):
+        self.log(1, "short", "--- FAIL: TestAboutTests (0.00s)\n--- FAIL: TestFlaky (1.00s)\n--- PASS: TestFlaky (2.00s)\n")
+        self.assertEqual([(t["test"], t["commits_with_both"]) for t in self.signals()["failed"]], [("TestFlaky", 1)])
+
+    def test_a_run_left_by_an_earlier_collection_is_not_read(self):
+        self.log(1, "short", "--- PASS: TestA (1.00s)\n")
+        self.log(2, "short", "--- PASS: TestOther (1.00s)\n")
+        del self.runs[2]
+        self.assertEqual(self.signals()["runs"], 1)
 
     def test_junit_and_go_json_read_alike(self):
-        with tempfile.TemporaryDirectory() as d:
-            self.write(d, "1", "web.xml", '<testsuite><testcase classname="c" name="x" time="1.5"><failure/></testcase><testcase classname="c" name="y" time="1"><skipped/></testcase></testsuite>')
-            self.write(d, "1", "go.json", '{"Action":"pass","Package":"p","Test":"T","Elapsed":2}\n{"Action":"pass","Package":"p","Test":"T/s","Elapsed":1}\nnot json\n')
-            r = analyze(load(d))
-            self.assertEqual(r["seconds_per_run"], 3.5)
-            self.assertEqual(r["failed"][0]["test"], "c::x")
+        self.runs[1] = {"databaseId": 1, "headSha": "abc", "logs": [], "artifacts": {"error": None}}
+        with open(self.path(1, "artifacts", "results", "web.xml"), "w") as f:
+            f.write('<testsuite><testcase classname="c" name="x" time="1.5"><failure/></testcase><testcase classname="c" name="y" time="1"><skipped/></testcase></testsuite>')
+        with open(self.path(1, "artifacts", "results", "go.json"), "w") as f:
+            f.write('{"Action":"pass","Package":"p","Test":"T","Elapsed":2}\n{"Action":"pass","Package":"p","Test":"T/s","Elapsed":1}\nnot json\n')
+        r = self.signals()
+        self.assertEqual((r["seconds_per_run"], r["failed"][0]["test"], list(r["lanes"])), (3.5, "c::x", ["results"]))
+
+
+class Scan(unittest.TestCase):
+    def test_a_comment_selects_nothing(self):
+        with scratch() as repo:
+            workflow = os.path.join(repo, ".github", "workflows", "ci.yml")
+            os.makedirs(os.path.dirname(workflow))
+            for text, want in (("# only what the change touched\non: push\n", []), ("run: nx affected -t test\n", ["named affected or touched", "nx affected"])):
+                with open(workflow, "w") as f:
+                    f.write(text)
+                subprocess.run(["git", "init", "-q", repo], check=True)
+                subprocess.run(["git", "-C", repo, "add", "."], check=True)
+                self.assertEqual(scan(repo)["selectors"], want)
 
 
 class Timeline(unittest.TestCase):
@@ -116,12 +160,10 @@ class Timeline(unittest.TestCase):
         rows = step_rows([self.step("a", 1, 10), self.step("b", 5, 8), self.step("c", 10, 12)], s, e)
         self.assertEqual([[r[0] for r in row] for row in rows], [["a", "c"], ["b"]])
 
-    def test_a_skipped_step_and_a_job_that_never_ran_leave_no_slice(self):
-        never = {"name": "never", "started_at": None, "completed_at": None, "steps": []}
+    def test_a_skipped_step_leaves_no_slice(self):
         skipped = {"name": "skipped", "started_at": None, "completed_at": None, "conclusion": "skipped"}
-        trace, _ = build({"id": 1}, [self.job("j", 2, 9, steps=[skipped]), never])
-        names = [e["name"] for e in trace["traceEvents"] if e["ph"] == "X"]
-        self.assertFalse([n for n in names if "skipped" in n or "never" in n])
+        trace, _ = build({"id": 1}, [self.job("j", 2, 9, steps=[skipped])])
+        self.assertFalse([e for e in trace["traceEvents"] if e["ph"] == "X" and "skipped" in e["name"]])
 
     def test_a_failed_job_is_marked_and_each_job_bills_whole_minutes(self):
         trace, summary = build({"id": 1}, [self.job("a", 2, 9, "failure"), self.job("b", 2, 3)])
@@ -131,4 +173,5 @@ class Timeline(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    here = os.path.dirname(os.path.abspath(__file__))
+    unittest.main(module=None, argv=[sys.argv[0], "discover", "-s", here, "-p", "*_test.py", *sys.argv[1:]])

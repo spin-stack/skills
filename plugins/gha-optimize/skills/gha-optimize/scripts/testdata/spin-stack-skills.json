@@ -1,0 +1,32 @@
+{
+ "source": "https://github.com/spin-stack/skills, a public repository, recorded 2026-12-30 and trimmed",
+ "runs": [
+  {"conclusion": "success", "createdAt": "2026-12-30T23:24:25Z", "databaseId": 52861554913, "event": "pull_request", "headBranch": "marketplace-structure", "headSha": "cbeff7a30bc056bfe1b478941eedf1f7f2ec3b14", "startedAt": "2026-12-30T23:24:25Z", "status": "completed", "updatedAt": "2026-12-30T23:25:13Z", "workflowName": "CI"},
+  {"conclusion": "success", "createdAt": "2026-12-30T23:19:38Z", "databaseId": 52860838308, "event": "pull_request", "headBranch": "marketplace-structure", "headSha": "89eb6bf00c3392f8a15f0b6ea0c7143475b206cf", "startedAt": "2026-12-30T23:19:38Z", "status": "completed", "updatedAt": "2026-12-30T23:20:48Z", "workflowName": "CI"},
+  {"conclusion": "success", "createdAt": "2026-12-30T23:12:39Z", "databaseId": 52859800820, "event": "pull_request", "headBranch": "capataz-go", "headSha": "0976c75bbcf5688ca8ae3a2a382df591dc338e7a", "startedAt": "2026-12-30T23:12:39Z", "status": "completed", "updatedAt": "2026-12-30T23:14:25Z", "workflowName": "CI"},
+  {"conclusion": "success", "createdAt": "2026-12-16T02:05:35Z", "databaseId": 49698428488, "event": "pull_request", "headBranch": "once-and-only-once-tracker", "headSha": "42ea2cbc3e7008030433e36884582259934e4718", "startedAt": "2026-12-16T02:06:41Z", "status": "completed", "updatedAt": "2026-12-16T02:07:30Z", "workflowName": "CI"},
+  {"conclusion": "failure", "createdAt": "2026-12-16T02:04:57Z", "databaseId": 49698328559, "event": "pull_request", "headBranch": "once-and-only-once-tracker", "headSha": "c51e36e458a40e0564a0400784e0209a552f32d4", "startedAt": "2026-12-16T02:04:57Z", "status": "completed", "updatedAt": "2026-12-16T02:07:35Z", "workflowName": "CI"},
+  {"conclusion": "failure", "createdAt": "2026-12-16T01:55:50Z", "databaseId": 49697013145, "event": "pull_request", "headBranch": "once-and-only-once-tracker", "headSha": "8cf4be3d7888ed90f89c32f098c1a595ca5192e6", "startedAt": "2026-12-16T01:55:50Z", "status": "completed", "updatedAt": "2026-12-16T02:07:35Z", "workflowName": "CI"}
+ ],
+ "api": {
+  "repos/spin-stack/skills": {"default_branch": "main"},
+  "repos/spin-stack/skills/branches/main": {"name": "main", "protected": true, "protection": {"enabled": false, "required_status_checks": {"enforcement_level": "off", "contexts": [], "checks": []}}},
+  "repos/spin-stack/skills/rules/branches/main?per_page=100": [{"type": "deletion"}, {"type": "required_linear_history"}, {"type": "pull_request"}, {"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": false, "do_not_enforce_on_create": false, "required_status_checks": [{"context": "Gate", "integration_id": 15368}]}}, {"type": "non_fast_forward"}],
+  "repos/spin-stack/skills/actions/runs/52861554913/jobs?per_page=100&filter=all": {"total_count": 1, "jobs": [
+   {"id": 163644099089, "run_attempt": 1, "name": "Gate", "conclusion": "success", "created_at": "2026-12-30T23:24:26Z", "started_at": "2026-12-30T23:24:31Z", "completed_at": "2026-12-30T23:25:13Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": [{"name": "Set up job", "conclusion": "success", "started_at": "2026-12-30T23:24:32Z", "completed_at": "2026-12-30T23:24:33Z"}, {"name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "conclusion": "success", "started_at": "2026-12-30T23:24:33Z", "completed_at": "2026-12-30T23:24:34Z"}, {"name": "Run actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5", "conclusion": "success", "started_at": "2026-12-30T23:24:34Z", "completed_at": "2026-12-30T23:24:46Z"}, {"name": "Run go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e", "conclusion": "success", "started_at": "2026-12-30T23:24:46Z", "completed_at": "2026-12-30T23:24:47Z"}, {"name": "ripgrep", "conclusion": "success", "started_at": "2026-12-30T23:24:47Z", "completed_at": "2026-12-30T23:25:02Z"}, {"name": "Validate", "conclusion": "success", "started_at": "2026-12-30T23:25:02Z", "completed_at": "2026-12-30T23:25:10Z"}, {"name": "Post Run actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5", "conclusion": "success", "started_at": "2026-12-30T23:25:10Z", "completed_at": "2026-12-30T23:25:10Z"}, {"name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "conclusion": "success", "started_at": "2026-12-30T23:25:10Z", "completed_at": "2026-12-30T23:25:11Z"}, {"name": "Complete job", "conclusion": "success", "started_at": "2026-12-30T23:25:11Z", "completed_at": "2026-12-30T23:25:11Z"}]}
+  ]},
+  "repos/spin-stack/skills/actions/runs/52860838308/jobs?per_page=100&filter=all": {"total_count": 1, "jobs": [
+   {"id": 163641661653, "run_attempt": 1, "name": "Gate", "conclusion": "success", "created_at": "2026-12-30T23:19:39Z", "started_at": "2026-12-30T23:19:44Z", "completed_at": "2026-12-30T23:20:48Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []}
+  ]},
+  "repos/spin-stack/skills/actions/runs/52859800820/jobs?per_page=100&filter=all": {"total_count": 1, "jobs": [
+   {"id": 163638118223, "run_attempt": 1, "name": "Gate", "conclusion": "success", "created_at": "2026-12-30T23:12:40Z", "started_at": "2026-12-30T23:12:46Z", "completed_at": "2026-12-30T23:14:24Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []}
+  ]},
+  "repos/spin-stack/skills/actions/runs/49698428488/jobs?per_page=100&filter=all": {"total_count": 1, "jobs": [
+   {"id": 153089981411, "run_attempt": 2, "name": "Gate", "conclusion": "success", "created_at": "2026-12-16T02:06:43Z", "started_at": "2026-12-16T02:06:45Z", "completed_at": "2026-12-16T02:07:29Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []}
+  ]},
+  "repos/spin-stack/skills/actions/runs/49698328559/jobs?per_page=100&filter=all": {"total_count": 0, "jobs": [
+]},
+  "repos/spin-stack/skills/actions/runs/49697013145/jobs?per_page=100&filter=all": {"total_count": 0, "jobs": [
+]}
+ }
+}

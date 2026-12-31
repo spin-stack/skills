@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""scan_repos.py — One row per repository of a checkout: its tests, and what selects them in CI.
+"""scan_repos.py: one row per repository of a checkout: its tests, and what selects them in CI.
 
 Usage:
-    python3 scripts/scan_repos.py <directory-of-repositories> [--json]
+    python3 scan_repos.py <directory-of-repositories> [--json]
 
-Read-only and static: it reads tracked files and greps workflows and task files, so each cell is a hint to confirm
-by reading the workflow. It ranks nothing: rank by run history (gha_metrics.py), because a repository
-with many tests and a short gate has nothing to gain from selection.
+Read-only and static: it reads tracked files and greps workflows and task files, so each cell is a hint to
+confirm by reading the workflow. "push" says that some workflow has a push trigger, a release on a tag
+included, and not that the full suite runs there. It ranks nothing: rank by run history (gha_metrics.py).
 A directory whose .git is a file is a worktree of another repository, and is skipped.
 """
 import argparse, json, os, re, subprocess
@@ -35,6 +35,15 @@ def tracked(repo):
     return subprocess.check_output(["git", "-C", repo, "ls-files"], text=True).splitlines()
 
 
+def uncommented(path):
+    """A file's text without its comments, which select nothing. Empty when git tracks it and it is not there."""
+    try:
+        with open(path, errors="replace") as f:
+            return re.sub(r"(?m)(^|\s)#.*$", "", f.read())
+    except OSError:
+        return ""
+
+
 def scan(repo):
     files = tracked(repo)
     tests = {k: sum(1 for f in files if rx.search(f)) for k, rx in TESTS.items()}
@@ -53,23 +62,10 @@ def scan(repo):
         runners.add("pytest")
 
     workflows = [f for f in files if re.match(r"\.github/workflows/.*\.ya?ml$", f)]
-    text = {}
-    for f in workflows:
-        try:
-            with open(os.path.join(repo, f), errors="replace") as fh:
-                text[f] = fh.read()
-        except OSError:
-            pass
+    text = {f: uncommented(os.path.join(repo, f)) for f in workflows}
     joined = "\n".join(text.values())
     # A workflow that only calls `task ci` keeps its selection in the task file.
-    commands = joined
-    for f in files:
-        if re.match(r"(Taskfile[^/]*\.ya?ml|Makefile|package\.json)$", f):
-            try:
-                with open(os.path.join(repo, f), errors="replace") as fh:
-                    commands += "\n" + fh.read()
-            except OSError:
-                pass
+    commands = "\n".join([joined, *(uncommented(os.path.join(repo, f)) for f in files if re.match(r"(Taskfile[^/]*\.ya?ml|Makefile|package\.json)$", f))])
     selectors = sorted(n for n, rx in SELECTORS.items() if re.search(rx, commands))
     return {
         "repo": os.path.basename(os.path.abspath(repo)),
@@ -78,7 +74,7 @@ def scan(repo):
         "workflows": len(workflows),
         "selectors": selectors,
         "pr_paths_filter": sorted(f for f, t in text.items() if re.search(r"pull_request[^\n]*:\s*\n(\s+\S[^\n]*\n)*?\s+paths(-ignore)?:", t)),
-        "full_on_push": bool(re.search(r"(^|\n)\s*push:", joined)),
+        "push": bool(re.search(r"(^|\n)\s*push:", joined)),
         "merge_group": "merge_group" in joined,
         "schedule": bool(re.search(r"(^|\n)\s*schedule:", joined)),
         "fetch_depth_0": sum(len(re.findall(r"fetch-depth:\s*0\b", t)) for t in text.values()),
@@ -98,11 +94,11 @@ def main():
     if args.json:
         print(json.dumps(rows, indent=2))
         return
-    print("| repo | go/ts/py test files | runners | selection today | workflow `paths` on PR | full on push | merge_group | schedule | fetch-depth 0 |")
+    print("| repo | go/ts/py test files | runners | selection today | workflow `paths` on PR | push | merge_group | schedule | fetch-depth 0 |")
     print("|---|---|---|---|---|---|---|---|---:|")
     for r in rows:
         t = r["tests"]
-        print(f"| {r['repo']} | {t['go']}/{t['ts']}/{t['py']} | {', '.join(r['runners']) or '-'} | {', '.join(r['selectors']) or '-'} | {', '.join(os.path.basename(f) for f in r['pr_paths_filter']) or '-'} | {'yes' if r['full_on_push'] else 'no'} | {'yes' if r['merge_group'] else 'no'} | {'yes' if r['schedule'] else 'no'} | {r['fetch_depth_0']} |")
+        print(f"| {r['repo']} | {t['go']}/{t['ts']}/{t['py']} | {', '.join(r['runners']) or '-'} | {', '.join(r['selectors']) or '-'} | {', '.join(os.path.basename(f) for f in r['pr_paths_filter']) or '-'} | {'yes' if r['push'] else 'no'} | {'yes' if r['merge_group'] else 'no'} | {'yes' if r['schedule'] else 'no'} | {r['fetch_depth_0']} |")
 
 
 if __name__ == "__main__":

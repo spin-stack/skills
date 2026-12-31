@@ -11,7 +11,7 @@ The repository already runs ghatrace: a workflow with `ghatrace run`, artifacts 
 ## Collect the last runs
 
 ```bash
-"$SKILL_DIR/scripts/collect_ghatrace.sh" -w ci.yml -n 20 -o /tmp/gha-ghatrace   # [-e event] [-b branch]
+python3 "$SKILL_DIR/scripts/collect_ghatrace.py" -w ci.yml -n 20 -o /tmp/gha-ghatrace   # [-e event] [-b branch]
 python3 "$SKILL_DIR/scripts/ghatrace_serial.py" /tmp/gha-ghatrace               # [--min 1] [--lane REGEX] [--json]
 ```
 

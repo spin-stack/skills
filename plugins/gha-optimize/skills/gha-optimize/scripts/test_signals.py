@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""test_signals.py — What the tests themselves cost across CI lanes, from collect_test_logs.sh.
+"""test_signals.py: what the tests themselves cost across CI lanes, from the folder that collect_test_logs.py printed.
 
 Usage:
-    python3 scripts/test_signals.py <dir> [--top N] [--json]
+    python3 test_signals.py <folder> [--top N] [--json]
 
-Reads, per run directory: JUnit XML, `go test -json`, and `--- PASS|FAIL|SKIP` lines of plain
+Reads the runs of the last collection: JUnit XML, `go test -json`, and `--- PASS|FAIL|SKIP` lines of plain
 `go test -v` logs. A lane is the job or artifact without its matrix or shard suffix.
 
 Prints: tests and summed test time per lane; tests that run in more than one lane within one run;
@@ -16,12 +16,14 @@ Plain logs carry no package, so tests that share a name in different packages co
 and a log that repeats a test's line (a step that prints the times again) counts it once.
 """
 import argparse, json, os, re, sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from statistics import median
 from xml.etree import ElementTree
+import ghdata  # noqa: F401, for its SIGPIPE handling
 
 GO_LINE = re.compile(r"^(?:\S+Z )?--- (PASS|FAIL|SKIP): (\S+) \((\d+(?:\.\d+)?)s\)\s*$")
 SHARD = re.compile(r"(\s*\(.*\)|[:_ -]\d+_\d+)$")
+NOISE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f]")  # colors, and what must not reach a terminal
 STATUS = {"PASS": "pass", "FAIL": "fail", "SKIP": "skip"}
 
 
@@ -29,15 +31,19 @@ def lane_of(name):
     return SHARD.sub("", name).strip() or name
 
 
-def parse_go_log(path):
-    """Top-level tests only: a subtest is indented, and its time is inside its parent's."""
-    seen = set()
+def parse_go_log(path, green):
+    """Top-level tests only: a subtest's time is inside its parent's.
+
+    A green job that prints FAIL for a test ran it again until it passed, or it is a test about tests.
+    Only the first is a failure, and then the log has the test's PASS too."""
+    found = {}
     with open(path, errors="replace") as f:
         for line in f:
-            m = GO_LINE.match(line.rstrip("\n"))
-            if m and m.groups() not in seen:
-                seen.add(m.groups())
-                yield "", m[2], STATUS[m[1]], float(m[3])
+            m = GO_LINE.match(NOISE.sub("", line))
+            if m and "/" not in m[2]:
+                found[m.groups()] = ("", m[2], STATUS[m[1]], float(m[3]))
+    passed = {test for _, test, status, _ in found.values() if status == "pass"}
+    return [t for t in found.values() if not (green and t[2] == "fail" and t[1] not in passed)]
 
 
 def parse_go_json(path):
@@ -65,40 +71,35 @@ def parse_junit(path):
         yield c.get("classname", ""), c.get("name", ""), status, float(c.get("time") or 0)
 
 
-def parser_for(path):
-    if path.endswith(".xml"):
-        return parse_junit
-    if path.endswith(".json") or path.endswith(".jsonl"):
-        return parse_go_json
-    if path.endswith(".log"):
-        return parse_go_log
-    return None
-
-
 def load(root):
-    """One row per test execution: run, sha, lane, package, test, status, seconds."""
-    rows = []
-    for run in sorted(os.listdir(root)):
-        rundir = os.path.join(root, run)
-        if not os.path.isdir(rundir):
+    """(one row per test execution: run, sha, lane, package, test, status, seconds; what was not read).
+
+    Only the runs that the collector listed: the folder can hold older ones, of another event."""
+    try:
+        with open(os.path.join(root, "runs.json")) as f:
+            runs = json.load(f)
+    except FileNotFoundError:
+        sys.exit(f"test_signals: {root} has no runs.json: give the folder that collect_test_logs.py printed")
+    rows, lost = [], []
+    for run in runs:
+        here, sha = os.path.join(root, str(run["databaseId"])), run["headSha"]
+        for log in run["logs"]:
+            if "error" in log:
+                lost.append(log["error"])
+                continue
+            rows += [(run["databaseId"], sha, lane_of(log["job"]), *t) for t in parse_go_log(os.path.join(here, log["file"]), log["conclusion"] == "success")]
+        if "artifacts" not in run:
             continue
-        sha = ""
-        meta = os.path.join(rundir, "meta.json")
-        if os.path.exists(meta):
-            with open(meta) as f:
-                sha = json.load(f).get("headSha", "")
-        for base, _, files in os.walk(rundir):
-            rel = os.path.relpath(base, rundir)
-            for fname in files:
-                if fname == "meta.json":
-                    continue
-                parse = parser_for(fname)
-                if not parse:
-                    continue
-                top = rel.split(os.sep)[0] if rel != "." else os.path.splitext(fname)[0]
-                lane = lane_of(top)
-                rows += [(run, sha, lane, pkg, test, st, sec) for pkg, test, st, sec in parse(os.path.join(base, fname))]
-    return rows
+        if run["artifacts"]["error"]:
+            lost.append(run["artifacts"]["error"])
+        artifacts = os.path.join(here, "artifacts")
+        for base, _, files in os.walk(artifacts):
+            lane = lane_of(os.path.relpath(base, artifacts).split(os.sep)[0])
+            for name in files:
+                parse = parse_junit if name.endswith(".xml") else parse_go_json if name.endswith((".json", ".jsonl")) else None
+                if parse:
+                    rows += [(run["databaseId"], sha, lane, *t) for t in parse(os.path.join(base, name))]
+    return rows, lost
 
 
 def analyze(rows, top=20):
@@ -108,7 +109,7 @@ def analyze(rows, top=20):
     per_test = defaultdict(lambda: {"seconds": [], "fail": 0, "pass": 0, "lanes": set()})
     outcomes = defaultdict(set)  # (sha, test) -> statuses
     for run, sha, lane, pkg, test, status, sec in rows:
-        key = f"{pkg}::{test}" if pkg else test
+        key = NOISE.sub("", f"{pkg}::{test}" if pkg else test)
         if status == "skip":
             continue
         lanes[lane]["tests"].add(key)
@@ -168,19 +169,21 @@ def analyze(rows, top=20):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("dir")
+    ap.add_argument("folder")
     ap.add_argument("--top", type=int, default=20)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
-    rows = load(args.dir)
+    rows, lost = load(args.folder)
     if not rows:
-        sys.exit(f"test_signals: no per-test data under {args.dir}: the lanes need JUnit XML, go test -json, or go test -v in their logs")
+        sys.exit(f"test_signals: no per-test data under {args.folder}: the lanes need JUnit XML, go test -json, or go test -v in their logs")
     r = analyze(rows, args.top)
     if args.json:
-        json.dump(r, sys.stdout, indent=2)
+        json.dump({**r, "not_read": Counter(lost)}, sys.stdout, indent=2)
         print()
         return
     print(f"# Test signals — {r['runs']} runs, {r['distinct_tests']} distinct tests, {r['seconds_per_run']} s of test time per run\n")
+    for error, n in Counter(lost).items():
+        print(f"Not read, {n} times, and in no number below: {error}\n")
     print(f"Half of that time is {r['tests_for_half_of_the_time']} tests.\n")
     print("## Lanes\n\n| lane | tests | test s/run |\n|---|---:|---:|")
     for k, v in r["lanes"].items():

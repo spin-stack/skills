@@ -39,14 +39,14 @@ Files in this skill. The working directory is the user's repository, not the ski
 - `references/fail-fast.md` — the layers that stop a run at its first failure: step order, timeouts, matrix `fail-fast`, gate before fan-out, cancel step, summary job, change-based skipping.
 - `references/test-selection.md` — whether tests are the bottleneck, the order to spend in, change and graph selection per stack, guardrails and shadow period, what CI says about the test code, many repositories.
 - `references/platform.md` — what the platform offers as of November 2026 and how it moves the cost model: parallel steps, `queue: max`, prices and runner types, cache and artifact changes, workflow lockfiles (`actions.lock`).
-- `scripts/collect_runs.sh` — downloads runs + jobs + steps to JSON (read-only).
+- `scripts/collect_runs.py` — downloads runs + jobs + steps to JSON (read-only).
 - `scripts/gha_metrics.py` — computes p50/p90/max, runner-minutes, per-phase breakdown, superseded runs, flake indicators, and the fail-fast table (time to first failure, runner-minutes after it).
 - `scripts/ci_timeline.py` — one run as a timeline for https://ui.perfetto.dev: a row per job, steps nested, the wait for a runner, billed minutes.
-- `scripts/collect_test_logs.sh`, `scripts/test_signals.py` — per-test evidence from job logs or JUnit/`go test -json` artifacts: time per lane, the same test in several lanes, concentration, failures.
+- `scripts/collect_test_logs.py`, `scripts/test_signals.py` — per-test evidence from job logs or JUnit/`go test -json` artifacts: time per lane, the same test in several lanes, concentration, failures.
 - `scripts/selection_estimate.py` — what selection would have skipped on merged PRs: change classes, Go test binaries and binary closures, the packages whose changes rerun the most. Anything it does not understand runs everything.
 - `scripts/scan_repos.py` — one row per repository of a checkout: tests, runner, selection today, safety nets.
 - `references/ghatrace.md` — a second pass for repositories that already run ghatrace: what runs one after another inside jobs, steps, spans and Go tests, why, and what overlap would save at most.
-- `scripts/collect_ghatrace.sh`, `scripts/ghatrace_serial.py` — the last runs' `trace.html` pages (written again with `ghatrace run` when expired), and per node across runs: sum, union, concurrency, ceiling, share of runs on the critical path.
+- `scripts/collect_ghatrace.py`, `scripts/ghatrace_serial.py` — the last runs' `trace.html` pages (written again with `ghatrace run` when expired), and per node across runs: sum, union, concurrency, ceiling, share of runs on the critical path.
 
 ---
 
@@ -108,8 +108,8 @@ Source priority: real Actions history > job/step logs and timings > YAML > repo 
 
 ```bash
 command -v gh && gh auth status && gh repo view --json nameWithOwner
-"$SKILL_DIR/scripts/collect_runs.sh" -n 100 -j 60 -o /tmp/gha-data          # all events
-"$SKILL_DIR/scripts/collect_runs.sh" -e pull_request -n 100 -o /tmp/gha-pr   # or per event
+python3 "$SKILL_DIR/scripts/collect_runs.py" -n 100 -j 60 -o /tmp/gha-data          # all events
+python3 "$SKILL_DIR/scripts/collect_runs.py" -e pull_request -n 100 -o /tmp/gha-pr   # or per event
 python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event pull_request
 python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event merge_group
 python3 "$SKILL_DIR/scripts/ci_timeline.py" <run-url> -o /tmp/trace.json     # a representative run, for Perfetto
@@ -118,7 +118,7 @@ python3 "$SKILL_DIR/scripts/ci_timeline.py" <run-url> -o /tmp/trace.json     # a
 If the repository already runs ghatrace (`rg -l ghatrace .github/workflows`), it also holds what happens inside steps. Start with available representative traces of the suspect lane, then collect comparable runs to quantify how often it matters (`references/ghatrace.md`):
 
 ```bash
-"$SKILL_DIR/scripts/collect_ghatrace.sh" -w <workflow> -n 20 -o /tmp/gha-ghatrace
+python3 "$SKILL_DIR/scripts/collect_ghatrace.py" -w <workflow> -n 20 -o /tmp/gha-ghatrace
 python3 "$SKILL_DIR/scripts/ghatrace_serial.py" /tmp/gha-ghatrace
 ```
 
@@ -126,7 +126,7 @@ Rules:
 
 - Use a small sample to locate a suspect lane. Use 20–50 comparable runs per population to quantify its effect when available, and more if variance is high. Report smaller samples as preliminary.
 - **Do not mix populations**: split by event (`pull_request` / `push` / `merge_group` / `schedule`), workflow, runner type, and matrix. Each event has its own critical path.
-- Read `/tmp/gha-data/protection.json` for required checks and rulesets. If permissions are missing, say so and don't invent it.
+- `gha_metrics.py` prints the required checks first, from `collection.json` in the collector's folder. `unknown` means that GitHub refused to answer, and the reason is there.
 - For failures: `gh run view <id> --log-failed`. Classify as real failure / flake / timeout / network stall / registry error / runner failure / checkout failure. An intermittent failure is a flake only if it repeats historically.
 - **`gh` is read-only**: never cancel runs, re-run, edit secrets/variables, change branch protection or rulesets, trigger workflows, or merge, unless explicitly instructed.
 - Never commit the downloaded JSON.
@@ -269,7 +269,7 @@ One hypothesis per PR. Don't mix runner migration, cache redesign, job consolida
 Never declare success based on the run of the PR that introduces the change. Compare equivalent populations (same event, workflow, runner type):
 
 ```bash
-"$SKILL_DIR/scripts/collect_runs.sh" -e pull_request -n 100 -j 80 -o /tmp/gha-ab
+python3 "$SKILL_DIR/scripts/collect_runs.py" -e pull_request -n 100 -j 80 -o /tmp/gha-ab
 python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-ab --split-at <merge-time-utc>   # ISO-8601 merge time of the change
 ```
 

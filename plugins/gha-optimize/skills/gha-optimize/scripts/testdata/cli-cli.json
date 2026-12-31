@@ -1,0 +1,58 @@
+{
+ "source": "https://github.com/cli/cli, a public repository, recorded 2026-12-30 and trimmed",
+ "runs": [
+  {"conclusion": "success", "createdAt": "2026-12-30T22:04:39Z", "databaseId": 52849338193, "event": "pull_request", "headBranch": "bagtoad/ma-06-explain-and-docs", "headSha": "ce0548e35b383571936126592b23ab62afeeb44a", "startedAt": "2026-12-30T22:04:39Z", "status": "completed", "updatedAt": "2026-12-30T22:12:55Z", "workflowName": "Unit and Integration Tests"},
+  {"conclusion": "success", "createdAt": "2026-12-30T22:04:38Z", "databaseId": 52849335886, "event": "pull_request", "headBranch": "bagtoad/ma-07-reset-edit-attribution", "headSha": "73fc759689afac2ebc40ba3a99c5a7f5a9c7a63b", "startedAt": "2026-12-30T22:04:38Z", "status": "completed", "updatedAt": "2026-12-30T22:13:10Z", "workflowName": "Unit and Integration Tests"},
+  {"conclusion": "success", "createdAt": "2026-12-30T22:04:38Z", "databaseId": 52849337534, "event": "pull_request", "headBranch": "bagtoad/ma-09-scoped-ssh", "headSha": "0f3457e06b98dbc09fd2f21fc744086ca38f50fd", "startedAt": "2026-12-30T22:04:38Z", "status": "completed", "updatedAt": "2026-12-30T22:14:00Z", "workflowName": "Unit and Integration Tests"},
+  {"conclusion": "success", "createdAt": "2026-12-29T22:12:21Z", "databaseId": 52624964972, "event": "pull_request", "headBranch": "tidy-dev-record-bug-fixer-outcomes", "headSha": "859898f91a03559dd16d6e8dd7a03b411a5d6923", "startedAt": "2026-12-29T22:12:21Z", "status": "completed", "updatedAt": "2026-12-29T22:18:44Z", "workflowName": "Unit and Integration Tests"},
+  {"conclusion": "failure", "createdAt": "2026-12-29T21:13:01Z", "databaseId": 52614975297, "event": "pull_request", "headBranch": "fix/repo-edit-fork-visibility-error", "headSha": "6906343c01a33aa02a8b61e2b05bf76371af8cda", "startedAt": "2026-12-29T21:13:01Z", "status": "completed", "updatedAt": "2026-12-30T01:05:14Z", "workflowName": "Unit and Integration Tests"},
+  {"conclusion": "failure", "createdAt": "2026-12-29T20:27:34Z", "databaseId": 52607063604, "event": "pull_request", "headBranch": "fix/15468-secret-set-empty-stdin", "headSha": "9abfc18fcc65cfc8e8f3124ba9ec30cc772461c2", "startedAt": "2026-12-29T20:27:34Z", "status": "completed", "updatedAt": "2026-12-29T20:31:55Z", "workflowName": "Unit and Integration Tests"},
+  {"conclusion": "failure", "createdAt": "2026-12-29T12:40:21Z", "databaseId": 52522614240, "event": "pull_request", "headBranch": "fix/issue-15450-paginated-array-reader", "headSha": "c0402c944aaa9b90e60ad1e99a8355e2ba5a47bf", "startedAt": "2026-12-29T12:40:21Z", "status": "completed", "updatedAt": "2026-12-29T15:28:12Z", "workflowName": "Unit and Integration Tests"},
+  {"conclusion": "action_required", "createdAt": "2026-12-28T07:45:16Z", "databaseId": 52250484734, "event": "pull_request", "headBranch": "fix/15451-regexp-writer-partial-lines", "headSha": "7ff7c26805d39e1c2613347bf6738ecbb1acd768", "startedAt": "2026-12-28T07:45:16Z", "status": "completed", "updatedAt": "2026-12-28T07:45:16Z", "workflowName": "Unit and Integration Tests"}
+ ],
+ "api": {
+  "repos/cli/cli": {"default_branch": "trunk"},
+  "repos/cli/cli/branches/trunk": {"name": "trunk", "protected": true, "protection": {"enabled": true, "required_status_checks": {"enforcement_level": "non_admins", "contexts": ["build (macos-latest)", "build (ubuntu-latest)", "build (windows-latest)"], "checks": [{"context": "build (macos-latest)", "app_id": null}, {"context": "build (ubuntu-latest)", "app_id": null}, {"context": "build (windows-latest)", "app_id": null}]}}},
+  "repos/cli/cli/rules/branches/trunk?per_page=100": [{"type": "copilot_code_review"}],
+  "repos/cli/cli/actions/runs/52849338193/jobs?per_page=100&filter=all": {"total_count": 6, "jobs": [
+   {"id": 163602733065, "run_attempt": 1, "name": "build (windows-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:43Z", "completed_at": "2026-12-30T22:12:54Z", "runner_id": 1, "labels": ["windows-latest"], "steps": []},
+   {"id": 163602733400, "run_attempt": 1, "name": "integration-tests (windows-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:43Z", "completed_at": "2026-12-30T22:06:09Z", "runner_id": 1, "labels": ["windows-latest"], "steps": []},
+   {"id": 163602733481, "run_attempt": 1, "name": "integration-tests (macos-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:43Z", "completed_at": "2026-12-30T22:05:52Z", "runner_id": 1, "labels": ["macos-latest"], "steps": []},
+   {"id": 163602733483, "run_attempt": 1, "name": "build (ubuntu-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:47Z", "completed_at": "2026-12-30T22:08:16Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163602733489, "run_attempt": 1, "name": "integration-tests (ubuntu-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:47Z", "completed_at": "2026-12-30T22:05:33Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163602733554, "run_attempt": 1, "name": "build (macos-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:44Z", "completed_at": "2026-12-30T22:10:24Z", "runner_id": 1, "labels": ["macos-latest"], "steps": []}
+  ]},
+  "repos/cli/cli/actions/runs/52849335886/jobs?per_page=100&filter=all": {"total_count": 6, "jobs": [
+   {"id": 163602725823, "run_attempt": 1, "name": "build (ubuntu-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:38Z", "started_at": "2026-12-30T22:04:46Z", "completed_at": "2026-12-30T22:08:18Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163602726239, "run_attempt": 1, "name": "integration-tests (ubuntu-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:38Z", "started_at": "2026-12-30T22:04:46Z", "completed_at": "2026-12-30T22:05:31Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163602726301, "run_attempt": 1, "name": "build (windows-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:38Z", "started_at": "2026-12-30T22:04:42Z", "completed_at": "2026-12-30T22:13:09Z", "runner_id": 1, "labels": ["windows-latest"], "steps": []},
+   {"id": 163602726315, "run_attempt": 1, "name": "build (macos-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:38Z", "started_at": "2026-12-30T22:04:42Z", "completed_at": "2026-12-30T22:09:25Z", "runner_id": 1, "labels": ["macos-latest"], "steps": []},
+   {"id": 163602726419, "run_attempt": 1, "name": "integration-tests (macos-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:38Z", "started_at": "2026-12-30T22:04:42Z", "completed_at": "2026-12-30T22:05:44Z", "runner_id": 1, "labels": ["macos-latest"], "steps": []},
+   {"id": 163602726531, "run_attempt": 1, "name": "integration-tests (windows-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:38Z", "started_at": "2026-12-30T22:04:42Z", "completed_at": "2026-12-30T22:06:33Z", "runner_id": 1, "labels": ["windows-latest"], "steps": []}
+  ]},
+  "repos/cli/cli/actions/runs/52849337534/jobs?per_page=100&filter=all": {"total_count": 6, "jobs": [
+   {"id": 163602731620, "run_attempt": 1, "name": "integration-tests (windows-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:43Z", "completed_at": "2026-12-30T22:06:39Z", "runner_id": 1, "labels": ["windows-latest"], "steps": []},
+   {"id": 163602731895, "run_attempt": 1, "name": "build (ubuntu-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:47Z", "completed_at": "2026-12-30T22:08:38Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163602731930, "run_attempt": 1, "name": "integration-tests (ubuntu-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:45Z", "completed_at": "2026-12-30T22:05:18Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163602731969, "run_attempt": 1, "name": "build (windows-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:43Z", "completed_at": "2026-12-30T22:13:59Z", "runner_id": 1, "labels": ["windows-latest"], "steps": []},
+   {"id": 163602731973, "run_attempt": 1, "name": "build (macos-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:43Z", "completed_at": "2026-12-30T22:10:47Z", "runner_id": 1, "labels": ["macos-latest"], "steps": []},
+   {"id": 163602731974, "run_attempt": 1, "name": "integration-tests (macos-latest)", "conclusion": "success", "created_at": "2026-12-30T22:04:39Z", "started_at": "2026-12-30T22:04:43Z", "completed_at": "2026-12-30T22:05:52Z", "runner_id": 1, "labels": ["macos-latest"], "steps": []}
+  ]},
+  "repos/cli/cli/actions/runs/52624964972/jobs?per_page=100&filter=all": {"total_count": 6, "jobs": [
+   {"id": 162848630204, "run_attempt": 1, "name": "integration-tests (windows-latest)", "conclusion": "success", "created_at": "2026-12-29T22:12:21Z", "started_at": "2026-12-29T22:12:24Z", "completed_at": "2026-12-29T22:14:24Z", "runner_id": 1, "labels": ["windows-latest"], "steps": []},
+   {"id": 162848630493, "run_attempt": 1, "name": "integration-tests (ubuntu-latest)", "conclusion": "success", "created_at": "2026-12-29T22:12:21Z", "started_at": "2026-12-29T22:12:31Z", "completed_at": "2026-12-29T22:13:05Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 162848630563, "run_attempt": 1, "name": "build (windows-latest)", "conclusion": "success", "created_at": "2026-12-29T22:12:21Z", "started_at": "2026-12-29T22:12:25Z", "completed_at": "2026-12-29T22:18:43Z", "runner_id": 1, "labels": ["windows-latest"], "steps": []},
+   {"id": 162848630629, "run_attempt": 1, "name": "build (ubuntu-latest)", "conclusion": "success", "created_at": "2026-12-29T22:12:21Z", "started_at": "2026-12-29T22:12:29Z", "completed_at": "2026-12-29T22:15:12Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 162848630638, "run_attempt": 1, "name": "build (macos-latest)", "conclusion": "success", "created_at": "2026-12-29T22:12:21Z", "started_at": "2026-12-29T22:12:26Z", "completed_at": "2026-12-29T22:17:13Z", "runner_id": 1, "labels": ["macos-latest"], "steps": []},
+   {"id": 162848630639, "run_attempt": 1, "name": "integration-tests (macos-latest)", "conclusion": "success", "created_at": "2026-12-29T22:12:21Z", "started_at": "2026-12-29T22:12:24Z", "completed_at": "2026-12-29T22:13:15Z", "runner_id": 1, "labels": ["macos-latest"], "steps": []}
+  ]},
+  "repos/cli/cli/actions/runs/52614975297/jobs?per_page=100&filter=all": {"total_count": 0, "jobs": [
+]},
+  "repos/cli/cli/actions/runs/52607063604/jobs?per_page=100&filter=all": {"total_count": 0, "jobs": [
+]},
+  "repos/cli/cli/actions/runs/52522614240/jobs?per_page=100&filter=all": {"total_count": 0, "jobs": [
+]},
+  "repos/cli/cli/actions/runs/52250484734/jobs?per_page=100&filter=all": {"total_count": 0, "jobs": [
+]}
+ }
+}

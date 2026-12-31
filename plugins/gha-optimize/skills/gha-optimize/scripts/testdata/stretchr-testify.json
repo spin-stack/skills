@@ -1,0 +1,59 @@
+{
+ "source": "https://github.com/stretchr/testify, a public repository, recorded 2026-12-30 and trimmed",
+ "runs": [
+  {"conclusion": "success", "createdAt": "2026-12-30T07:20:33Z", "databaseId": 52702120745, "event": "pull_request", "headBranch": "perf/index-scalar-list-matches", "headSha": "656d4f26dc00f5bae01bc9e6907ff842f028db91", "startedAt": "2026-12-30T07:20:33Z", "status": "completed", "updatedAt": "2026-12-30T07:21:43Z", "workflowName": "All builds"}
+ ],
+ "api": {
+  "repos/stretchr/testify": {"default_branch": "master"},
+  "repos/stretchr/testify/branches/master": {"name": "master", "protected": true, "protection": {"enabled": true, "required_status_checks": {"enforcement_level": "non_admins", "contexts": [], "checks": []}}},
+  "repos/stretchr/testify/rules/branches/master?per_page=100": [],
+  "repos/stretchr/testify/actions/runs/52702120745/jobs?per_page=100&filter=all": {"total_count": 12, "jobs": [
+   {"id": 163103798000, "run_attempt": 1, "name": "check-actions-hashes", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:39Z", "completed_at": "2026-12-30T07:20:45Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798325, "run_attempt": 1, "name": "test-old-go (1.23)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:40Z", "completed_at": "2026-12-30T07:21:35Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798329, "run_attempt": 1, "name": "test-old-go (1.17)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:40Z", "completed_at": "2026-12-30T07:21:12Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798330, "run_attempt": 1, "name": "test-old-go (1.19)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:39Z", "completed_at": "2026-12-30T07:21:08Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798367, "run_attempt": 1, "name": "build (stable)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:39Z", "completed_at": "2026-12-30T07:21:43Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798443, "run_attempt": 1, "name": "build (oldstable)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:39Z", "completed_at": "2026-12-30T07:21:43Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798473, "run_attempt": 1, "name": "test-old-go (1.20)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:39Z", "completed_at": "2026-12-30T07:21:18Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798499, "run_attempt": 1, "name": "test-old-go (1.21)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:39Z", "completed_at": "2026-12-30T07:21:26Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798542, "run_attempt": 1, "name": "test-old-go (1.18)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:40Z", "completed_at": "2026-12-30T07:21:12Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798567, "run_attempt": 1, "name": "test-old-go (1.22)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:39Z", "completed_at": "2026-12-30T07:21:29Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798618, "run_attempt": 1, "name": "test-old-go (1.24)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:38Z", "completed_at": "2026-12-30T07:21:22Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []},
+   {"id": 163103798634, "run_attempt": 1, "name": "test-old-go (1.25)", "conclusion": "success", "created_at": "2026-12-30T07:20:33Z", "started_at": "2026-12-30T07:20:39Z", "completed_at": "2026-12-30T07:21:30Z", "runner_id": 1, "labels": ["ubuntu-latest"], "steps": []}
+  ]}
+ },
+ "logs": {
+  "repos/stretchr/testify/actions/jobs/163103798618/logs": [
+   "2026-12-30T07:20:50.6885657Z \u001b[36;1mgo test -v -race ./...\u001b[0m",
+   "2026-12-30T07:21:03.3419419Z --- PASS: TestImports (0.00s)",
+   "2026-12-30T07:21:10.5880906Z --- PASS: TestErrorIs (0.00s)",
+   "2026-12-30T07:21:10.5881186Z     --- PASS: TestErrorIs/ErrorIs(&errors.errorString{s:\"EOF\"},&errors.errorString{s:\"EOF\"}) (0.00s)",
+   "2026-12-30T07:21:10.5881635Z     --- PASS: TestErrorIs/ErrorIs(&fmt.wrapError{msg:\"wrap:_EOF\",_err:(*errors.errorString)(0xb59b90)},&errors.errorString{s:\"EOF\"}) (0.00s)",
+   "2026-12-30T07:21:10.5882194Z     --- PASS: TestErrorIs/ErrorIs(&errors.errorString{s:\"EOF\"},&errors.errorString{s:\"io:_read/write_on_closed_pipe\"}) (0.00s)",
+   "2026-12-30T07:21:10.5882720Z     --- PASS: TestErrorIs/ErrorIs(<nil>,&errors.errorString{s:\"EOF\"}) (0.00s)",
+   "2026-12-30T07:21:10.5883012Z     --- PASS: TestErrorIs/ErrorIs(&errors.errorString{s:\"EOF\"},<nil>) (0.00s)",
+   "2026-12-30T07:21:10.5883256Z     --- PASS: TestErrorIs/ErrorIs(<nil>,<nil>) (0.00s)",
+   "2026-12-30T07:21:10.5883642Z     --- PASS: TestErrorIs/ErrorIs(&fmt.wrapError{msg:\"abc:_def\",_err:(*errors.errorString)(0xc000094960)},&errors.errorString{s:\"EOF\"}) (0.00s)",
+   "2026-12-30T07:21:10.5890741Z --- PASS: TestEventuallyWithTSucceedQuickly (0.00s)",
+   "2026-12-30T07:21:10.5891082Z --- PASS: TestEventuallySucceedQuickly (0.00s)",
+   "2026-12-30T07:21:10.5891664Z --- PASS: TestEventuallyTimeout (0.00s)",
+   "2026-12-30T07:21:10.5892317Z --- PASS: TestEventuallyWithTFailNow (0.10s)"
+  ],
+  "repos/stretchr/testify/actions/jobs/163103798634/logs": [
+   "2026-12-30T07:20:45.2680261Z \u001b[36;1mgo test -v -race ./...\u001b[0m",
+   "2026-12-30T07:21:07.5538438Z --- PASS: TestImports (0.00s)",
+   "2026-12-30T07:21:17.2303299Z --- PASS: TestErrorIs (0.00s)",
+   "2026-12-30T07:21:17.2303714Z     --- PASS: TestErrorIs/ErrorIs(&errors.errorString{s:\"EOF\"},&errors.errorString{s:\"EOF\"}) (0.00s)",
+   "2026-12-30T07:21:17.2304651Z     --- PASS: TestErrorIs/ErrorIs(&fmt.wrapError{msg:\"wrap:_EOF\",_err:(*errors.errorString)(0xb74c50)},&errors.errorString{s:\"EOF\"}) (0.00s)",
+   "2026-12-30T07:21:17.2305467Z     --- PASS: TestErrorIs/ErrorIs(&errors.errorString{s:\"EOF\"},&errors.errorString{s:\"io:_read/write_on_closed_pipe\"}) (0.00s)",
+   "2026-12-30T07:21:17.2306016Z     --- PASS: TestErrorIs/ErrorIs(<nil>,&errors.errorString{s:\"EOF\"}) (0.00s)",
+   "2026-12-30T07:21:17.2306527Z     --- PASS: TestErrorIs/ErrorIs(&errors.errorString{s:\"EOF\"},<nil>) (0.00s)",
+   "2026-12-30T07:21:17.2306908Z     --- PASS: TestErrorIs/ErrorIs(<nil>,<nil>) (0.00s)",
+   "2026-12-30T07:21:17.2307655Z     --- PASS: TestErrorIs/ErrorIs(&fmt.wrapError{msg:\"abc:_def\",_err:(*errors.errorString)(0xc00027cb70)},&errors.errorString{s:\"EOF\"}) (0.00s)",
+   "2026-12-30T07:21:17.2310305Z --- PASS: TestEventuallyWithTSucceedQuickly (0.00s)",
+   "2026-12-30T07:21:17.2311219Z --- PASS: TestEventuallySucceedQuickly (0.00s)",
+   "2026-12-30T07:21:17.2311684Z --- PASS: TestEventuallyTimeout (0.00s)",
+   "2026-12-30T07:21:17.2312166Z --- PASS: TestEventuallyWithTFailNow (0.10s)"
+  ]
+ }
+}

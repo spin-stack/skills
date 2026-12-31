@@ -230,7 +230,7 @@ Source priority:
 
 If a value can be measured with `gh`, avoid estimating it. For example, don't say "checkout probably takes a while" if you can fetch 30 runs and determine `checkout p50 = 24 s`, `checkout p90 = 39 s`.
 
-The repository's and organization's Insights tab (Actions Performance Metrics, GA since March 2025) shows run and queue times and failure rates per workflow and job for up to a year. It has no REST API, so it does not replace `collect_runs.sh`; use it to cross-check a baseline and to see a trend that 100 runs cannot.
+The repository's and organization's Insights tab (Actions Performance Metrics, GA since March 2025) shows run and queue times and failure rates per workflow and job for up to a year. It has no REST API, so it does not replace `collect_runs.py`; use it to cross-check a baseline and to see a trend that 100 runs cannot.
 
 ---
 
