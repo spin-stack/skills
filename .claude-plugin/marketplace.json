@@ -80,7 +80,7 @@
     },
     {
       "name": "website-docs-sync",
-      "description": "Bring the Spinbox docs site up to a spin release: move the pin, regenerate the reference, sort refgen's findings, fix pages by section with agents, check inline commands against the real binary, and land it on the sync PR",
+      "description": "Only for spin-stack/website: bring the Spinbox docs up to a spin release, with the pins moved, the reference regenerated, and the hand-written pages corrected against the source and that release's CLI, in one pull request to main",
       "author": {
         "name": "spin-stack"
       },
