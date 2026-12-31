@@ -11,8 +11,8 @@ the sources no longer support. This skill is the run around it.
 
 **First, the place.** Run `git remote get-url origin`. If it is not `github.com/spin-stack/website`,
 and the user did not point you to a checkout of it, say in one sentence that this skill serves only
-that repository, and stop. spin is private: if `gh repo view spin-stack/spin` fails, stop too and
-say so, because no page can be verified without it.
+that repository, and stop. The pages are checked against spin's source: if
+`gh repo view spin-stack/spin` fails, stop too and say so, because no page can be verified without it.
 
 Then read the website's `AGENTS.md`. It holds the rules for every edit below, and it wins over this
 file.
