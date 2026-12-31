@@ -75,8 +75,9 @@ spacing, widths, density, navigation, states, both themes.
 
 Apply it to three screens, a dense one, a form and an overview, in tokens and shared components and
 not page by page. Run the checks and a council as in step 5, with `--only` and those screens in every
-script. A council needs six pairs at least. Show the user the page. **Do not touch the other screens
-before their yes.** If they or the council say no, change the direction and not the details.
+script. A council needs six pairs at least. Show the user the page. The other screens
+wait for their yes, unless they left the direction to you: then a council that prefers the new
+screens is enough to go on. If they or the council say no, change the direction and not the details.
 
 ## 5. The rounds
 

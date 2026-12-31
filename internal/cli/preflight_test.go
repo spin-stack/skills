@@ -52,7 +52,8 @@ func TestPreflight(t *testing.T) {
 	w.write(filepath.Join(repo, ".claude", "settings.json"), `{"permissions": {"defaultMode": "plan"}}`)
 	w.write(filepath.Join(repo, ".claude", "settings.local.json"), `{"permissions": [`)
 	w.write(filepath.Join(w.home, ".codex", "config.toml"), "model = \"x\"\napproval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n\n"+
-		"[sandbox_workspace_write]\nnetwork_access = false\n\n[profiles.loose]\napproval_policy = \"never\"\n")
+		"[profiles.offline.sandbox_workspace_write]\nnetwork_access = false\n\n[sandbox_workspace_write]\nwritable_roots = []\nnetwork_access = true\n\n"+
+		"[profiles.loose]\napproval_policy = \"never\"\n\n[profiles.loose.sandbox_workspace_write]\nnetwork_access = false\n")
 	w.write(filepath.Join(repo, ".codex", "config.toml"), "model = \"y\"\n")
 
 	projects := filepath.Join(w.home, ".claude", "projects")
@@ -102,7 +103,7 @@ func TestPreflight(t *testing.T) {
 			"  allow Bash(gh pr merge:*)\n  allow Bash(git push:*)\n  deny Bash(gh repo delete:*)\n" +
 			"Claude Code " + filepath.Join(repo, ".claude/settings.json") + ": mode plan\n" +
 			"Claude Code " + filepath.Join(repo, ".claude/settings.local.json") + ": not read\n" +
-			"Codex " + filepath.Join(w.home, ".codex/config.toml") + ": approval_policy on-request, sandbox_mode workspace-write, network_access false\n" +
+			"Codex " + filepath.Join(w.home, ".codex/config.toml") + ": approval_policy on-request, sandbox_mode workspace-write, network_access true\n" +
 			"Codex " + filepath.Join(repo, ".codex/config.toml") + ": neither approval_policy nor sandbox_mode is set, so Codex's defaults hold\n" +
 			"these are files, not this session: a flag, a profile or a managed policy can say otherwise, and a refusal is the last word",
 		"repository": "## tree\nworktrees: 2, branches on origin: 2\nopen pull requests: 2\n" +
@@ -153,5 +154,26 @@ func TestPreflightNeedsARepository(t *testing.T) {
 	stdout, stderr, code := w.run("preflight", plain)
 	if stdout != "" || code != 1 || stderr != "not a git repository: "+plain+"\n" {
 		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+func TestCodexSettingsAreTheOnesOfEverySession(t *testing.T) {
+	const none = "neither approval_policy nor sandbox_mode is set, so Codex's defaults hold"
+	for name, c := range map[string]struct{ text, want string }{
+		"a table":                     {"[sandbox_workspace_write]\nnetwork_access = true\n", "network_access true"},
+		"a profile before the table":  {"[profiles.a.sandbox_workspace_write]\nnetwork_access = false\n[sandbox_workspace_write]\nnetwork_access = true\n", "network_access true"},
+		"a profile after the table":   {"[sandbox_workspace_write]\nnetwork_access = true\n[profiles.a.sandbox_workspace_write]\nnetwork_access = false\n", "network_access true"},
+		"only a profile":              {"[profiles.a.sandbox_workspace_write]\nnetwork_access = false\n", none},
+		"a table that does not say":   {"[sandbox_workspace_write]\nwritable_roots = []\n[profiles.a.sandbox_workspace_write]\nnetwork_access = true\n", none},
+		"a dotted key":                {"sandbox_mode = \"workspace-write\"\nsandbox_workspace_write.network_access = false\n", "sandbox_mode workspace-write, network_access false"},
+		"an inline table":             {"sandbox_workspace_write = { writable_roots = [], network_access = true }\n", "network_access true"},
+		"another table's key":         {"[mcp_servers.x]\nnetwork_access = true\n", none},
+		"a profile's approval policy": {"model = \"m\"\n[profiles.a]\napproval_policy = \"never\"\n", none},
+		"a single-quoted value":       {"approval_policy = 'never'\n", "approval_policy never"},
+		"a table with a comment":      {"[sandbox_workspace_write] # for pushes\nnetwork_access = true\n", "network_access true"},
+	} {
+		if got := strings.Join(codexSettings(c.text), ", "); got != c.want {
+			t.Errorf("%s: got %q, want %q", name, got, c.want)
+		}
 	}
 }

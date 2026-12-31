@@ -17,7 +17,7 @@ reading and the typing. Paths below are relative to this file's folder.
 3. Pick the row below and **read that file before anything else**. Its steps are your task list.
    If an installed skill is made for this exact request, use it for that part. The steps are the
    usual way to the goal, not the goal: leave one out or change the order when it does not serve
-   this task, and say which and why in your report.
+   this task. Name in your report a step you left out that the reader would take as done.
 4. If the work will outlast this sitting or use more than two agents, open a run record
    (`playbooks/long-run.md`).
 
@@ -71,7 +71,9 @@ After the conversation is summarized, read this file and the current playbook ag
   ends: watch it (`playbooks/landing.md`).
 - **Build the tool** when it is cheaper or safer than doing the work by hand, or when somebody
   will run it again: many similar edits, a check you will repeat.
-- **Written twice, make it a check.** An instruction you repeat becomes a lint, a test or a script.
+- **Written twice, think of a check.** An instruction you had to repeat is one that prose did not
+  hold. A lint, a test or a script holds it when a machine can tell, and it is yours to say when
+  that is worth its cost.
 - **One fact, one place.** A version, a list, a default or a rule is written once, and the rest
   reads it or points to it. Two copies end up disagreeing: when you find two, delete one in the
   same change.
