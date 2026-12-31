@@ -10,7 +10,7 @@ writing. Every skill runs the same in both hosts, without MCP servers or host-sp
 |---|---|
 | [gha-optimize](plugins/gha-optimize/skills/gha-optimize/SKILL.md) | Measures GitHub Actions workflows from real run history (`gh`), finds the critical path, wasted minutes and tests run twice, and proposes changes with before/after numbers. Draws a run as a Perfetto timeline. |
 | [test-audit](plugins/test-audit/skills/test-audit/SKILL.md) | A value bar for tests: gates new tests as they are written and audits suites for low-value, implementation-coupled or duplicated tests, and the test-only seams they keep alive. |
-| [test-performance](plugins/test-performance/skills/test-performance/SKILL.md) | Makes test suites faster and lighter: baseline wall time, startup cost, CPU, RSS and heap, fix the real hotspot, re-measure without losing coverage. Opt-in. |
+| [test-performance](plugins/test-performance/skills/test-performance/SKILL.md) | Finds why tests are slow or heavy on memory and fixes it. Its helper measures the tests and not the build or a cached result, sums the memory of all processes at once, and calls a gain only what five runs a side can show. Covers `go test`, pytest, Vitest, Jest and Cargo. Adapted in part from [OpenClaw](plugins/test-performance/LICENSE) (MIT). |
 | [gha-coverage-summary](plugins/gha-coverage-summary/skills/gha-coverage-summary/SKILL.md) | Adds a coverage Job Summary and a retained HTML artifact to an existing GitHub Actions test job (Go, Vitest, Jest), with no PR comments or external services. |
 | [kiss-yagni-review](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md) | Reviews a diff, some files or a package for unused code, idle layers, decisions written twice and hand-written code the standard library already has. Reports only findings checked against the code and the repository's own rules. Asked to delete or reduce, it makes the cuts on a branch, each one proven. It replaces `code-to-zero`, which is gone: uninstall that (`claude plugin uninstall code-to-zero@spin-stack`), install this, and ask it to reduce. |
 | [capataz](plugins/capataz/skills/partieron/SKILL.md) | Runs a piece of work end to end as its owner: a playbook for each kind of task, briefs for the agents, proof on the real thing, landing the PRs, and status reports in plain words. Needs no other plugin. Opt-in. |
@@ -79,7 +79,7 @@ codex plugin add <plugin>@spin-stack           # installs the refreshed version
 Most skills use the target repository's own tools. The extras:
 
 - **gha-optimize**: `gh` logged in with read access to the repository's Actions, `jq`, `python3`.
-- **test-performance**: `/usr/bin/time` for CPU and RSS, when available.
+- **test-performance**: `python3`; Linux with systemd for the memory of all processes at once.
 - **ui-hill-climb**: Node 20.11 or later, and Playwright in the target repository
   (`npm i -D playwright @axe-core/playwright`), the app running locally, and two reviewers or more:
   other model CLIs (`claude`, `codex`, `agy`) or agents of the host.

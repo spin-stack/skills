@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "test-performance",
-  "description": "Benchmark, diagnose, and optimize test-suite runtime, startup cost, CPU, RSS, and heap growth without losing coverage.",
-  "version": "1.0.0",
+  "description": "Find why tests are slow or heavy on memory and fix it: a helper that measures the tests and not the build or the cache, the traps of go test, pytest, Vitest, Jest and Cargo, and proof that no test was lost.",
+  "version": "1.1.0",
   "author": { "name": "spin-stack" },
   "license": "MIT",
   "keywords": ["testing", "performance", "profiling", "memory"]

@@ -1,204 +1,98 @@
 ---
 name: test-performance
-description: "Benchmark, diagnose, and optimize test-suite runtime in any language: slow files and tests, import/startup hotspots, CPU and RSS, heap growth, fixture and server lifecycle cost, and slow paths in modular or monorepo suites, without losing coverage."
+description: "Find why tests are slow or run out of memory, fix it, and prove the gain with every test kept. Use when a suite, file or test takes too long or its workers exhaust memory, or to profile tests, run them in parallel, or make them share processes and servers. Not for the layout of CI jobs or which tests CI runs (gha-optimize), nor for whether a test is worth keeping (test-audit)."
 ---
 
 # Test Performance
 
-Use evidence first. The goal is a real, measured speed or memory improvement in
-the repository's test suite with coverage intact, not runner tuning by
-guesswork.
+A test command measures more than the tests: the build, the start of the runner, and results kept
+from an earlier run. Get a number that is the tests' own, then change them. Paths below are
+relative to this file's folder.
 
-These rules are language- and framework-agnostic. Before measuring, discover
-the repository's own test runner, per-file and per-test filters, parallelism
-flags, reporters, and CI entry points from its build files (`Makefile`,
-`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml`,
-`build.gradle`, etc.), contributor docs, and `.github/workflows/`. Commands
-below are examples; substitute the repository's equivalents.
+## 1. Measure
 
-## Workflow
+First read the page of the runner: how to run the tests without their build, what is cached, which
+flags are really serial.
 
-1. Read root and scoped contributor guidance (`AGENTS.md`, `CLAUDE.md`,
-   `CONTRIBUTING.md`, or equivalents) for every area you may touch, especially
-   guidance on test helpers, fixtures, lazy loading, and server lifecycle.
-2. Establish a baseline before changing code:
-   - For full-suite ranking, produce per-file and per-test durations with the
-     runner's timing or machine-readable report (JUnit XML, JSON reporter,
-     `pytest --durations=0`, `go test -json`, `cargo nextest` JUnit, etc.).
-   - For modular or monorepo suites, run the smallest relevant package or
-     module slice before jumping to the full sweep.
-   - For a scoped hotspot, run one file serially with resource accounting:
-     `/usr/bin/time -v <runner> <file> <serial-flag>` on Linux
-     (`/usr/bin/time -l` on macOS).
-   - For suspected import, module-load, or startup cost, enable the runtime's
-     import timing (for example `python -X importtime`, `node --cpu-prof`,
-     Vitest/Jest import-duration reporting, JVM class-loading logs).
-3. Separate wall and runner noise from real file cost:
-   - Compare runner-reported duration, test-body timing, import or startup
-     breakdown, wall time, and max RSS.
-   - Re-run single files when grouped or full-suite numbers look stale or
-     noisy.
-   - If a grouped run reports a lane failure but the machine-readable report
-     says tests passed, record it as harness noise and verify the suspect file
-     directly.
-4. Pick the next attack by return and risk:
-   - High return: one file or test dominates seconds or RSS and has a clear
-     root cause.
-   - High leverage: one shared module, barrel, or package entry point makes
-     every package's tests load a broad runtime.
-   - Lower risk: static descriptors, parsing, routing, auth bypass for tests,
-     registry fixtures, or test server lifecycle.
-   - Higher risk: real memory or runtime behavior, live external services,
-     protocol contracts, or broad production refactors.
-5. Fix the root cause, not the symptom:
-   - Move static metadata and parsing into narrow helpers or lightweight
-     artifacts reused by both the full runtime and fast paths.
-   - Prefer dependency injection, explicit fixtures, and pure helpers over
-     broad mocks.
-   - Reuse suite-level servers, clients, databases, or containers when a fresh
-     handshake is irrelevant to the test; reset state instead of restarting.
-   - Keep schedulers and background loops off unless the test proves
-     scheduling.
-   - Keep heavyweight runtime loads behind explicit execution boundaries so
-     metadata-only paths never pay for them.
-6. Preserve coverage shape:
-   - Do not delete a slow integration proof unless the exact production
-     composition is extracted into a named helper and tested.
-   - Keep one cheap integration smoke test when cross-component wiring
-     matters.
-   - State explicitly what incidental coverage was removed, if any.
-7. Re-benchmark the same command on the same machine after the change and
-   compute seconds plus percent gain.
-8. Update the running report when requested or when this thread is tracking
-   one. Include before/after commands, artifacts, coverage notes,
-   verification, and next attack order.
-9. Commit and push only when the user asked for it. Stage only the files
-   touched for this attack.
+| Runner | Read |
+|---|---|
+| `go test` | [references/go.md](references/go.md) |
+| pytest | [references/pytest.md](references/pytest.md) |
+| Vitest, Jest | [references/vitest-jest.md](references/vitest-jest.md) |
+| Cargo | [references/cargo.md](references/cargo.md) |
 
-## Modular and Monorepo Suites
+For another runner, find those same answers in its documentation before you believe a number.
 
-Use this section when the suite is split into packages, modules, plugins, or
-workspaces, or when shared entry points fan out into many test runs.
+1. **Rank once.** Run the whole suite with its per-test report. Then work on the smallest command
+   that holds the slow part, and measure the whole suite again only at the end.
+2. **Measure with the helper**, called by its absolute path from the folder the tests need:
 
-1. Map the suite shape first:
-   - per-package or per-module source tests;
-   - package-boundary or published-artifact tests (tests run against the built
-     or packed output rather than source);
-   - the full workspace sweep;
-   - import or startup memory per package, if the repository has a tool for
-     it.
-2. Start narrow, then widen:
-   - one package changed: run that package's tests.
-   - shared or public entry point changed: add representative consumers from
-     each kind of dependent package.
-   - loader, build, or packaging changed: add package-boundary checks and
-     build proof.
-   - unknown shared behavior: run package groups before the full sweep.
-3. Treat tooling failures as product signals: machine-readable output must
-   parse, warnings and errors must be classified rather than hidden, and
-   command output should include wall time, exit code, and peak RSS when
-   available.
-4. Benchmark on comparable hardware and load. Use a clean remote or CI runner
-   when packaging, platform behavior, or isolation is part of the proof, and
-   clean up any remote resources you created.
-5. If performance depends on the packaged artifact, measure the packaged
-   artifact rather than trusting source-only timing.
+   ```bash
+   export TMPDIR=<a folder on disk>                    # files in a /tmp that is memory count as memory
+   scripts/measure.py '<command>'                      # what it costs now
+   scripts/measure.py '<old command>' '<new command>'  # what a change did, the two in turn
+   ```
 
-## Metric Collection
+   It runs a command once without counting it, then five times, and prints median and range. It
+   stops when a result came from a cache, when no test ran, or when a run lost tests. For a cache it
+   does not know (Nx, Turborepo, Gradle, Bazel), pass that tool's marker with `--refuse`.
+3. **Five runs a side make a number.** The helper reports a change only when runs of equal cost
+   would split that way less than one time in a hundred, and fewer than five cannot show that. After
+   `no measurable difference`, raise `-n` to 10 once if the gain matters, then accept the answer.
+4. **Memory is two questions.** `largest process` is what one worker needs. `all processes at once`
+   is what the machine must hold, and it grows with every worker. `/usr/bin/time` answers only the
+   first: for three processes of 200 MiB it says 209, and the helper says 612. The file cache has a
+   line of its own because the kernel takes it back when memory is short.
 
-Collect at least one stable metric before and after, on the same machine with
-the same command. For remote comparisons, reuse the same runner type and, when
-possible, the same instance.
+Memory needs Linux, and all processes at once needs systemd. In a container without it, run the test
+command alone in a fresh container and read `/sys/fs/cgroup/memory.peak` as its last step; that
+includes the file cache. Containers and services that tests start through a daemon are in none of
+these numbers: measure them apart.
 
-| Metric          | Use for                            | Preferred source                                                        |
-| --------------- | ---------------------------------- | ----------------------------------------------------------------------- |
-| wall time       | user-visible suite cost            | `/usr/bin/time -v` (Linux) / `-l` (macOS), runner total, CI job timing  |
-| runner duration | test body plus setup cost          | runner per-file/per-test report (JUnit XML, JSON, `--durations`)        |
-| import/startup  | broad module or runtime loads      | runtime import timing, CPU profile of the first test                    |
-| max RSS         | memory pressure and OOM risk       | `/usr/bin/time`, runner memory reporting, container/cgroup stats        |
-| CPU user/sys    | CPU-bound vs wait-bound split      | `/usr/bin/time`, CI job timing when local CPU is noisy                  |
-| heap evidence   | real leak vs retained object graph | heap snapshots or allocation profiles (see below)                       |
+## 2. Find what limits it
 
-Scoped command with CPU and RSS (Linux):
+| Reading | Meaning | Look at |
+|---|---|---|
+| CPU far below wall | the tests wait: sleeps, polling, timeouts, a server that starts | setup time and the slowest tests; a CPU profile does not show waiting |
+| CPU about equal to wall, many cores | one thing at a time | serial tests, one file that holds most of the time |
+| CPU near wall × cores | the machine is full, more workers will not help | a CPU profile |
+| wall far above the sum of the tests | build, imports, start of the runner | import timing |
+| memory at once grows with the workers | each one loads its own copy | imports, then the number of workers |
 
-```bash
-timeout 240 /usr/bin/time -v <runner> <file> <serial-flag> <verbose-flag>
-```
+Memory that grows is a leak only when a heap snapshot shows what holds it.
 
-Examples of the placeholder: `go test ./pkg/foo -p 1 -v`,
-`pytest path/to/test_foo.py -p no:xdist -v`, `cargo test -p foo -- --test-threads=1`,
-`npx vitest run path --maxWorkers=1 --reporter=verbose`.
+## 3. Fix, cheapest first
 
-Escalate to heap analysis when RSS keeps growing across intervals, workers run
-out of memory, or the suspect code retains application objects. Use the
-runtime's tools: `pprof` heap profiles (Go), `tracemalloc` or `memray`
-(Python), `--heapsnapshot-signal` or `--inspect` snapshots (Node), heap dumps
-with a retainer analyzer (JVM), `heaptrack` or `valgrind --tool=massif`
-(native). Do not call RSS growth a leak until snapshots or retainers support
-it.
+1. **Do not do it.** A fake clock, or a wait on the condition, instead of a sleep. A narrow import
+   instead of the whole application. No setup for a test that does not use it.
+2. **Do it once.** Share the server, the database or the container, and reset its state.
+3. **Do it at the same time.** Parallel tests and workers, each with its own port, folder and
+   database. Split the file that keeps one worker busy while the others are idle.
+4. **Do it cheaper**, from a CPU profile.
 
-## Common Root Causes
+The tests check afterwards everything they checked before. Do not skip a test, loosen an assertion,
+mock what the test was there to exercise, switch off authentication or validation, or give
+production code a switch that only tests use. Slow is no reason to delete a test; a redundant one
+goes through the proof in `test-audit`.
 
-- Full application or plugin runtime loaded just to read static data.
-- Runtime registry lookups used where an already-loaded fixture or a pure
-  parser would suffice.
-- Broad barrel, index, or package entry-point modules pulled into hot tests;
-  aliases that route focused subpaths back into the broad graph.
-- Tooling that loads runtime code just to render metadata, reports, or policy
-  scores.
-- Tests reusing real config or home-directory state instead of synthetic,
-  isolated state.
-- Partial mocks that import the real module around a broad dependency.
-- Module or import caches reset per test, forcing fresh imports in loops.
-- Shared fixtures seeded once per suite while dependent runtime state resets
-  per test, forcing hidden reinitialization.
-- Per-test server, client, database, or container startup when a state reset
-  would suffice.
-- Expensive defaults (model, auth, provider, or config resolution) paid by
-  idle fixtures that never use them.
-- Optional feature discovery triggered before checking whether the input
-  needs that feature.
-- Parallel runs contending on a shared cache, temp directory, port, or
-  database without per-worker isolation.
-- Real sleeps, timeouts, or retry backoffs where a fake clock would do.
+**Sharing a process, a worker or a server** saves the start and gives up isolation. Turn it on for
+one file or suite at a time, never for all:
 
-## Verification
+- before the change, run the suite in random order three times. If it fails, fix that first;
+- reset the state for each test and close what is shared at the end. No test leaves behind a fake
+  timer, a mock, an environment variable or a changed global;
+- after it, the suite passes in random order three times and each test you touched passes alone;
+- look at memory. Three Vitest files in one worker without isolation took 25% less wall time and
+  45% less CPU, and held 42% more.
 
-- Always run the targeted tests that prove the change.
-- For source changes, run the repository's changed-files or affected-targets
-  gate before pushing, or the full suite if none exists.
-- For test-only changes, run the exact edited tests or the changed-tests gate.
-- Run the build when touching lazy loading, build output, packaging, dynamic
-  imports, or public surfaces.
-- When the change may alter a public API surface, diff it between the merge
-  base and the tested head with the repository's API-diff tooling, if it has
-  any.
-- For modular-suite fixes, verify at least one representative package group
-  plus the changed gate; measure the packaged artifact if the problem only
-  exists there.
-- If dependencies are missing or stale, ask before reinstalling with the
-  repository's package manager; then retry the exact failed command once.
-- Use the report format:
+## 4. Prove it, and stop
 
-```markdown
-| Metric         | Before |  After |          Gain |
-| -------------- | -----: | -----: | ------------: |
-| File wall time |   `Xs` |   `Ys` |  `-Zs` (`P%`) |
-| Max RSS        |  `XMB` |  `YMB` | `-ZMB` (`P%`) |
-| CPU user/sys   | `X/Ys` | `A/Bs` |       explain |
-```
+- One change at a time, old against new. Keep it if the number you wanted moved and the tests are
+  the same by name, not only by count. Otherwise take it back whole.
+- Then run the whole suite as CI runs it.
+- Stop at the user's target. Without one, stop when no single cause holds a tenth of the time. When
+  two changes in a row do nothing, the limit you assumed is wrong: go back to step 2.
+- Where the repository has a time limit for a test or a suite, lower it to hold the gain.
 
-## Handoff
-
-Keep the final concise:
-
-- Root cause.
-- Suite or package scope.
-- Files changed.
-- Before/after wall, runner/import, CPU, and RSS numbers where available.
-- Leak classification if memory was involved: real leak, retained object
-  graph, or inconclusive.
-- Coverage retained.
-- Verification commands.
-- Remote runner ID or workflow URL for remote proof.
-- Commit hash and push status.
+**Report:** the helper's table with both commands and commits; what limited it and what limits it
+now; the names compared and the runs in random order; what was not measured.
