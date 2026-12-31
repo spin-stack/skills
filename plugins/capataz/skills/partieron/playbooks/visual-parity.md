@@ -12,5 +12,6 @@ The baseline is the specification. A difference is decided by comparing images, 
    Without it they drift apart.
 
 To make a UI better, not equal: `playbooks/prototype.md` first, until the user has approved a
-direction. Then `ui-hill-climb` from this marketplace can spread it.
+direction. Then `ui-hill-climb` from this marketplace can spread it. It runs only when the user
+calls it by name, so tell them to.
 Then `playbooks/landing.md`. **Report:** what matches, what does not and why, and the images.
