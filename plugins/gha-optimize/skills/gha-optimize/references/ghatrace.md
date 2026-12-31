@@ -11,8 +11,8 @@ The repository already runs ghatrace: a workflow with `ghatrace run`, artifacts 
 ## Collect the last runs
 
 ```bash
-python3 "$SKILL_DIR/scripts/collect_ghatrace.py" -w ci.yml -n 20 -o /tmp/gha-ghatrace   # [-e event] [-b branch]
-python3 "$SKILL_DIR/scripts/ghatrace_serial.py" /tmp/gha-ghatrace               # [--min 1] [--lane REGEX] [--json]
+python3 "$SKILL_DIR/scripts/collect_ghatrace.py" -w ci.yml -n 20   # [-e event] [-b branch]
+python3 "$SKILL_DIR/scripts/ghatrace_serial.py" <folder>               # [--min 1] [--lane REGEX] [--json]
 ```
 
 - The source is `trace.html`, not `trace.json`: the page embeds the tree (job > step > span > package > test) with parents, the Perfetto file only tracks packed by time.

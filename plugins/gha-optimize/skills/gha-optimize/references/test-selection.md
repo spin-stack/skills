@@ -7,7 +7,7 @@ Read this when tests dominate the critical path or the bill, or when asked to ru
 Draw the run first:
 
 ```bash
-python3 "$SKILL_DIR/scripts/ci_timeline.py" <run-url> -o /tmp/trace.json   # open at https://ui.perfetto.dev
+python3 "$SKILL_DIR/scripts/ci_timeline.py" <run-url>   # open at https://ui.perfetto.dev
 ```
 
 A row per job with its steps nested and its wait for a runner shows the critical path and the idle gaps at a glance. Check that the picture agrees with `gha_metrics.py` over 20 or more runs: one run is an illustration, not a baseline.
@@ -101,8 +101,8 @@ Selection data ages. Anything built from coverage needs a regular rebuild on the
 CI already holds evidence about the tests. Collect it:
 
 ```bash
-python3 "$SKILL_DIR/scripts/collect_test_logs.py" -w ci.yml -n 10 -J '<test jobs regex>' -o /tmp/gha-tests
-python3 "$SKILL_DIR/scripts/test_signals.py" /tmp/gha-tests
+python3 "$SKILL_DIR/scripts/collect_test_logs.py" -w ci.yml -n 10 -J '<test jobs regex>'
+python3 "$SKILL_DIR/scripts/test_signals.py" <folder>
 ```
 
 Go lanes need `go test -v` or `-json` in the log. Other runners need JUnit XML as an artifact (`-a <glob>`); if there is none, adding it is the first proposal. Use at least 10 runs to look at time, and many more before saying anything about failures.

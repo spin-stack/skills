@@ -108,18 +108,17 @@ Source priority: real Actions history > job/step logs and timings > YAML > repo 
 
 ```bash
 command -v gh && gh auth status && gh repo view --json nameWithOwner
-python3 "$SKILL_DIR/scripts/collect_runs.py" -n 100 -j 60 -o /tmp/gha-data          # all events
-python3 "$SKILL_DIR/scripts/collect_runs.py" -e pull_request -n 100 -o /tmp/gha-pr   # or per event
-python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event pull_request
-python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event merge_group
-python3 "$SKILL_DIR/scripts/ci_timeline.py" <run-url> -o /tmp/trace.json     # a representative run, for Perfetto
+python3 "$SKILL_DIR/scripts/collect_runs.py" -n 100                    # its last line is the folder it wrote
+python3 "$SKILL_DIR/scripts/gha_metrics.py" <folder> --event pull_request
+python3 "$SKILL_DIR/scripts/gha_metrics.py" <folder> --event merge_group
+python3 "$SKILL_DIR/scripts/ci_timeline.py" <run-url>                  # a representative run, for Perfetto
 ```
 
 If the repository already runs ghatrace (`rg -l ghatrace .github/workflows`), it also holds what happens inside steps. Start with available representative traces of the suspect lane, then collect comparable runs to quantify how often it matters (`references/ghatrace.md`):
 
 ```bash
-python3 "$SKILL_DIR/scripts/collect_ghatrace.py" -w <workflow> -n 20 -o /tmp/gha-ghatrace
-python3 "$SKILL_DIR/scripts/ghatrace_serial.py" /tmp/gha-ghatrace
+python3 "$SKILL_DIR/scripts/collect_ghatrace.py" -w <workflow> -n 20
+python3 "$SKILL_DIR/scripts/ghatrace_serial.py" <folder>
 ```
 
 Rules:
@@ -269,8 +268,8 @@ One hypothesis per PR. Don't mix runner migration, cache redesign, job consolida
 Never declare success based on the run of the PR that introduces the change. Compare equivalent populations (same event, workflow, runner type):
 
 ```bash
-python3 "$SKILL_DIR/scripts/collect_runs.py" -e pull_request -n 100 -j 80 -o /tmp/gha-ab
-python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-ab --split-at <merge-time-utc>   # ISO-8601 merge time of the change
+python3 "$SKILL_DIR/scripts/collect_runs.py" -e pull_request -n 100
+python3 "$SKILL_DIR/scripts/gha_metrics.py" <folder> --split-at <merge-time-utc>   # ISO-8601 merge time of the change
 ```
 
 Compare at least `p50`, `p90`, `max`, `runner-minutes`, `flake rate`, and `slowest shard` where applicable. Use ≥ 20 runs on each side to confirm an improvement. Report earlier results as preliminary and name the remaining evidence needed.
