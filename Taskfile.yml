@@ -74,12 +74,45 @@ tasks:
         esac
 
   capataz:release:
-    desc: Publish capataz's program for this version, once. The release workflow runs it on main.
+    desc: Publish capataz's program for this version. It finishes a release that an earlier run left half made, and does nothing to a whole one. The release workflow runs it on main.
     cmds:
       - task: capataz:check
       - |
         tag=capataz-v{{.CAPATAZ_VERSION}}
-        if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already released"; exit 0; fi
-        gh release create "$tag" dist/capataz/capataz_* dist/capataz/capataz.sums \
-          --target "$(git rev-parse HEAD)" --title "capataz {{.CAPATAZ_VERSION}}" \
-          --notes "The program behind the capataz skill. Its launcher downloads it and checks it against the checksums in the plugin."
+        want=$(cd dist/capataz && ls capataz_* capataz.sums | sort | xargs)
+        # Whole: published, with every file. A draft or a release short of a file is not.
+        whole() {
+          have=$(gh release view "$tag" --json isDraft,assets --jq 'select(.isDraft | not) | [.assets[].name] | sort | join(" ")' 2>/dev/null)
+          [ "$have" = "$want" ]
+        }
+        if whole; then echo "$tag is already released"; exit 0; fi
+        # GitHub answers a 500 at times, and what it leaves is a tag or a draft: each step below
+        # takes up from what is there.
+        for try in 1 2 3; do
+          if { gh release view "$tag" >/dev/null 2>&1 ||
+            gh release create "$tag" --draft --target "$(git rev-parse HEAD)" --title "capataz {{.CAPATAZ_VERSION}}" \
+              --notes "The program behind the capataz skill. Its launcher downloads it and checks it against the checksums in the plugin."; } &&
+            gh release upload "$tag" dist/capataz/capataz_* dist/capataz/capataz.sums --clobber &&
+            gh release edit "$tag" --draft=false && whole; then
+            exit 0
+          fi
+          sleep $((try * ${RELEASE_WAIT:-20}))
+        done
+        echo "$tag is not whole after three tries: run task capataz:release again" >&2
+        exit 1
+
+  capataz:installed:
+    desc: Start capataz as a new installation does - the launcher, an empty cache, the download from the release - and fail if it is not this version. The release workflow runs it after the release.
+    cmds:
+      - |
+        mkdir -p dist/capataz
+        cache=$(mktemp -d "dist/capataz/install.XXXXXX")
+        trap 'rm -rf "$cache"' EXIT
+        # A release takes some seconds to be served after it is published.
+        for try in 1 2 3 4 5 6; do
+          said=$(XDG_CACHE_HOME=$PWD/$cache plugins/capataz/skills/partieron/scripts/capataz --version 2>&1) || true
+          if [ "$said" = "capataz version {{.CAPATAZ_VERSION}}" ]; then echo "$said, from the release"; exit 0; fi
+          sleep 10
+        done
+        echo "a new installation does not start: $said" >&2
+        exit 1

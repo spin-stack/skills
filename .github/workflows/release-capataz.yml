@@ -48,3 +48,7 @@ jobs:
         run: task capataz:release
         env:
           GH_TOKEN: ${{ github.token }}
+
+      # A release that exists is not one that a new installation can start from.
+      - name: Start it as a new installation does
+        run: task capataz:installed
