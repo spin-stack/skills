@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "d2-diagrams",
   "description": "Put D2 diagrams in a page or a repository so that they read well there: when to draw by hand instead, a pinned and verified D2, the size of the text at the page's width, shared classes, and a look at the render before calling it done. Builds on D2's own agent skill.",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "author": { "name": "spin-stack" },
   "license": "MIT",
   "keywords": ["d2", "diagrams", "svg", "documentation"]
