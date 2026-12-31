@@ -1,10 +1,10 @@
 ---
-name: kiss-yagni-review
-description: "Review a diff, some files or a package for needless complexity: unused code, idle layers, decisions written twice, hand-written code the standard library or a library already has. Every finding is checked against the code and the repository's own rules (REVIEW.md, linters). Edits only when asked to apply, delete or reduce. Not for a whole repository, a security audit or performance."
+name: less-code
+description: "Review a diff, some files or a package for needless complexity (KISS, YAGNI): unused code, idle layers, decisions written twice, hand-written code the standard library or a library already has. Every finding is checked against the code and the repository's own rules (REVIEW.md, linters). Edits only when asked to apply, delete or reduce. Not for a whole repository, a security audit or performance."
 license: MIT
 ---
 
-# KISS + YAGNI review
+# Less code
 
 Make code smaller, clearer and cheaper to maintain without changing what it does. A few verified
 findings beat many plausible ones: an author who has to argue down a wrong finding stops reading
@@ -116,7 +116,7 @@ Say of each whether you ran it or read it. To run one, **try it in a worktree of
 user's files**:
 
 ```bash
-work="${XDG_CACHE_HOME:-$HOME/.cache}/kiss-yagni-review/$(basename "$PWD")-$(date +%s)"
+work="${XDG_CACHE_HOME:-$HOME/.cache}/less-code/$(basename "$PWD")-$(date +%s)"
 start=$(git stash create); start=${start:-$(git rev-parse HEAD)}  # with their uncommitted changes
 git worktree add --detach "$work" "$start" && echo "$work $start"
 ```

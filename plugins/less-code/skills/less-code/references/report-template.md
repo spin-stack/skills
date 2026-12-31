@@ -3,7 +3,7 @@
 Drop the sections that are empty. Do not look for findings to fill them.
 
 ```markdown
-# KISS + YAGNI review: [scope]
+# Less code: [scope]
 
 **Findings:** [N blockers · N replacements · N should-fix · N optional | nothing to fix] · round [r]
 **Verdict:** simplify as proposed | fix the blockers first | leave as it is

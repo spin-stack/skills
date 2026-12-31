@@ -1,6 +1,6 @@
 ---
 name: once-and-only-once
-description: "Run a campaign of days or weeks over a whole repository: read every contract (API, RPC, CLI command) from the top down, leave each decision written once and each behavior tested once, fix the bugs found and speed up the slow paths, all followed in a tracker. Use only when asked for by name or as a campaign. For a diff, some files or a package use kiss-yagni-review, or test-audit for tests."
+description: "Run a campaign of days or weeks over a whole repository: read every contract (API, RPC, CLI command) from the top down, leave each decision written once and each behavior tested once, fix the bugs found and speed up the slow paths, all followed in a tracker. Use only when asked for by name or as a campaign. For a diff, some files or a package use less-code, or test-audit for tests."
 ---
 
 # Once and only once
@@ -8,7 +8,7 @@ description: "Run a campaign of days or weeks over a whole repository: read ever
 A campaign over a whole repository. At its end every decision is written once, every behavior is
 tested once, the slow paths people wait on are faster, and the bugs met on the way are fixed. It takes
 days or weeks, several agents, and answers from the owner. For anything smaller use
-`kiss-yagni-review` for the code and `test-audit` for the tests, from the same marketplace.
+`less-code` for the code and `test-audit` for the tests, from the same marketplace.
 
 - Progress is **bugs fixed, copies merged, tests merged and paths made faster**. Lines are reported
   only when asked, and no change is made or judged to reach a count: a slice can end longer and be a
@@ -54,7 +54,7 @@ by the last column.
 
 | Work | Skill | Without it |
 |---|---|---|
-| Question 7 | `kiss-yagni-review`. Every finding that passes its check is a row. Its limit of optional findings, its rounds and its line counts do not apply, and its blocker is a `fix` | Of each function in the slice: what needs it today, does the standard library or a present dependency have it, would its callers be simpler without it? |
+| Question 7 | `less-code`. Every finding that passes its check is a row. Its limit of optional findings, its rounds and its line counts do not apply, and its blocker is a `fix` | Of each function in the slice: what needs it today, does the standard library or a present dependency have it, would its callers be simpler without it? |
 | Question 8 | `test-audit`: the ledger, the layer plan and the preservation review of its campaign mode, not its landing. Its R is `leave`, F is `tests` + `fix`, C is `tests` + `merge`, D is `tests` + `delete` | Of each test: what promise does it hold, what bug would it catch, and does another test hold the same one? |
 | A slow test package | `test-performance` | The `faster` verdict, on that package |
 | A slow CI gate | `gha-optimize` | The `faster` verdict, with the times of real runs (`gh run view <id> --json jobs`) |
