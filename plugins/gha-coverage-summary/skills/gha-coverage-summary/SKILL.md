@@ -1,163 +1,213 @@
 ---
 name: gha-coverage-summary
-description: Add test-coverage reporting to a repository's GitHub Actions test job, writing a Job Summary and retained HTML artifact without PR comments or external coverage services, and optionally a coverage floor. Use for Go, Vitest, or Jest coverage in GitHub Actions; not for third-party coverage platforms.
+description: Add test coverage to an existing GitHub Actions test job, for Go, Vitest or Jest. It writes the totals in the Job Summary and keeps the HTML report as an artifact for 7 days, with a minimum (floor) only when asked. Not for Codecov or another external service, for coverage in pull request comments, or for making CI faster.
 ---
 
-# GitHub Actions coverage summary
+# Coverage in the Job Summary
 
-Add coverage output that stays inside GitHub Actions: a Job Summary and an HTML artifact kept for 7 days. Extend the existing test job; do not add a duplicate workflow.
+The result stays inside GitHub Actions: totals in the summary of the job that runs the tests, and the
+HTML report as an artifact. Extend that job. Do not add a second one that runs the tests again.
 
-## Boundaries
+## Limits
 
-- Do not add Codecov, Coveralls, SonarCloud, Code Climate, third-party tokens, or PR comments. Do not add `pull-requests: write`.
-- An existing external coverage upload stays unless the user asks to remove it; mention it in the report. On removal, also delete its config file (`codecov.yml`), its ignore entries (the uploader it downloads), and name the secret and app left in the repository settings for the user.
-- Preserve existing `permissions`, test commands, flags (`-race`, `-coverpkg`, `-short`, tags), matrix settings, paths, and `working-directory`.
-- Summary and upload steps get `if: always()`. A step that reads coverage output first checks that it exists and writes a one-line explanation to `$GITHUB_STEP_SUMMARY` when it does not.
-- Give each stack its own artifact name: `coverage-go`, `coverage-web`.
-- A threshold only when the user asks for one. Never invent the number (see **Floors**).
-- Do not commit or push unless the user asks.
+- No external service, token, pull request comment or `pull-requests: write`.
+- An upload to Codecov or similar that is already there stays, and the report mentions it. If the user
+  asks to remove it, remove its configuration file and ignore entries too, and name the secret and the
+  app that the user must delete in the settings.
+- The tests keep their flags (`-race`, `-coverpkg`, `-short`, tags), matrix, paths and permissions.
+- No floor unless the user asks for one, and never a number that you chose.
+- **GitHub shows coverage on the pull request itself only with
+  [Code Quality](https://github.blog/changelog/2026-07-20-github-code-quality-is-now-generally-available/)**,
+  a paid product for Team and Enterprise Cloud. It takes a Cobertura file through
+  `actions/upload-code-coverage`, with `code-quality: write`, and a ruleset can enforce a threshold. When
+  the user wants that, or has it already, say that it exists. Do not turn it on.
 
-## Before editing
+## Before you edit
 
-1. **Sync.** `git fetch` and check the branch is at `origin/main` (or its upstream). Look for uncommitted work and recent commits by others; another person or session may be working in the same checkout. Re-check before committing.
-2. **Read the repository's rules.** `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, and comments at the top of the workflow often say how CI must be written - for example "CI calls the same targets a developer calls", "every action pinned by commit", or "edit with the editor, not scripts". They override the defaults below.
-3. **Find the real test command.** Workflows frequently run `task test`, `make test`, `npm run test`, or a `test:ci` target rather than `go test` directly. Open that target: the coverage flags go there, not in a second copy of the command inside the workflow. Note any variable that already names the profile (`COVERAGE_FILE: coverage.out`) and reuse it.
-4. **Look for coverage already produced or reported.** An existing `-coverprofile`, a step that writes a total to the summary, a threshold gate, or a Codecov upload. Build on it; do not duplicate it.
-5. **No test job at all?** If no workflow runs the tests (only a release or manual-dispatch workflow exists), stop and ask. The usual answer is a small new `ci.yml` on `push: [main]` and `pull_request`, running the repository's own lint and test targets, with setup copied from its existing workflows (checkout, toolchain, the task runner pinned as they pin it).
+1. Read what the repository says about its CI (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, comments in
+   the workflow). It wins over this file.
+2. Find the command that runs the tests. When the workflow calls `task test`, `make test` or a package
+   script, the coverage flags go in that target. If the target must stay fast for local use, add one
+   beside it (`test:ci`) that CI calls.
+3. Look for coverage that is already there: a `-coverprofile`, a total in the summary, a threshold. Build
+   on it, and keep its file names.
+4. **If no workflow runs the tests, stop and ask.** A first test workflow is another decision.
 
-## Match the repository's conventions
+Pin actions as the repository does. For a pin by commit:
 
-- **Action versions and pinning.** Use `actions/upload-artifact` at the major the repository already uses elsewhere, or the current major if it uses none; never downgrade. If the repository pins actions by commit SHA with a version comment (`@<40-hex> # v7.0.1`), resolve and pin the same way:
+```bash
+gh api repos/actions/upload-artifact/releases/latest --jq .tag_name
+gh api repos/actions/upload-artifact/commits/<tag> --jq .sha
+```
+
+Add the files that the job writes to `.gitignore`: `coverage.out`, `coverage.func`, `coverage-go.html`,
+`coverage/`. A local run writes them too.
+
+## Matrix and shards
+
+An artifact name can be used once in a run. The second leg that uploads the same name fails, and a green
+test job turns red. What to do depends on why there are several legs:
+
+- **The same tests on several systems or versions**: report from one Linux leg. Add
+  `&& matrix.os == 'ubuntu-latest'`, or the key it has, to the `if` of both steps.
+- **Different code in each leg**, such as one module: put the matrix value in the heading, in the file
+  name and in the artifact name. A name cannot contain `/` or `:`. For such values use
+  `${{ strategy.job-index }}`.
+- **Shards of one suite**: the total of a shard is false for the repository. Each shard uploads its raw
+  profile, and one job that needs all of them merges and reports. Leave `!cancelled()` out of that job:
+  with a shard missing, its total would be false too.
+
+How to merge:
+
+- **Go**, when the shards wrote `-covermode=atomic`:
 
   ```bash
-  gh api repos/actions/upload-artifact/releases/latest --jq .tag_name
-  gh api repos/actions/upload-artifact/commits/v7.0.1 --jq .sha
+  { echo 'mode: atomic'; cat profiles/*/coverage.out | grep -v '^mode:'; } > coverage.out
   ```
 
-- **Task runner targets.** When the job calls a target, extend the target. If the local target must stay cheap, add a sibling (`test:ci`, `dashboard:test:ci`) and make both CI and any local aggregate (`task ci`, `make ci`) call it.
-- **Ignore the outputs.** Add `coverage.out`, `coverage.html`, any intermediate file the summary writes, and JavaScript `coverage/` directories to `.gitignore`, because a local run now writes them into the tree.
+- **Vitest**: the shards run with `--coverage --reporter=blob`, and the last job runs
+  `vitest --merge-reports --coverage`. Vitest prints the folder it writes. That folder is hidden, so its
+  upload needs `include-hidden-files: true`.
+- **Jest**: the shards add `--coverageReporters=json`, which writes `coverage-final.json`. Collect them in
+  one folder under different names, then run `nyc merge <folder> <out>/coverage.json` and
+  `nyc report -t <out> --reporter=json-summary --reporter=html`.
 
 ## Go
 
-If the command does not already write a profile, add `-covermode=atomic -coverprofile=coverage.out` beside its existing flags and package arguments.
+Add `-covermode=atomic -coverprofile=coverage.out` to the test command. Then, after the tests:
 
 ```yaml
-- name: Coverage summary
-  if: always()
+- name: Go coverage summary
+  if: ${{ !cancelled() }}
+  env:
+    STATUS: ${{ job.status }}
   run: |
-    if [ ! -f coverage.out ]; then
-      echo "coverage.out was not produced; the tests may have failed before coverage ran." >> "$GITHUB_STEP_SUMMARY"
-      exit 0
-    fi
-    go tool cover -func=coverage.out > coverage.func
     {
       echo "## Go coverage"
       echo
-      echo "**$(awk '/^total:/ {print $3}' coverage.func)** total"
-      echo
-      # A step summary over 1 MiB is dropped whole, total included.
-      if [ "$(wc -c < coverage.func)" -le 921600 ]; then
-        echo '<details><summary>Function detail</summary>'
-        echo
-        echo '```'
+      if ! grep -qsv '^mode:' coverage.out; then
+        echo "Nothing was measured: coverage.out is missing or empty."
+        exit 0
+      fi
+      [ "$STATUS" = success ] || printf 'The job failed, so the total may leave code out.\n\n'
+      go tool cover -func=coverage.out > coverage.func
+      echo "**$(awk '/^total:/ {print $3}' coverage.func)** of statements"
+      # GitHub drops the whole summary of a step above 1 MiB, with the total in it.
+      if [ "$(wc -c < coverage.func)" -le 900000 ]; then
+        printf '\n<details><summary>By function</summary>\n\n```\n'
         cat coverage.func
-        echo '```'
-        echo '</details>'
-      else
-        echo "Function detail is too large for the summary; it is in the coverage-go artifact."
+        printf '```\n\n</details>\n'
       fi
     } >> "$GITHUB_STEP_SUMMARY"
-    go tool cover -html=coverage.out -o coverage.html
+    go tool cover -html=coverage.out -o coverage-go.html
 
-- name: Upload Go coverage HTML
-  if: always()
-  uses: actions/upload-artifact@<pinned as the repository pins>
+- name: Upload Go coverage
+  if: ${{ !cancelled() }}
+  uses: actions/upload-artifact@<pin>
   with:
-    name: coverage-go
-    path: coverage.html
+    path: coverage-go.html
+    archive: false # the browser opens it without a zip, and the artifact takes the name of the file
     retention-days: 7
     if-no-files-found: ignore
 ```
 
-- Anchor the total on `/^total:/`. `grep total` matches a function with "total" in its name and reports that function's number as the repository's.
-- A large module (`-coverpkg=./internal/...` across hundreds of files) can exceed the 1 MiB summary limit; keep the size guard. A small one can drop it.
-- If an existing gate step already writes the total to the summary, move that line into the `always()` summary step, so the total is still shown when the gate fails.
+- `archive: false` needs `upload-artifact` 7. With an older major (GitHub Enterprise Server stays at 3),
+  write `name: coverage-go` in its place.
+- A module that is not at the root needs `working-directory` in the summary step, and its folder in
+  `path`: `working-directory` does not apply to a `uses` step.
+- Keep the `^total:`. Without it, a function with "total" in its name gives the number.
 
 ## Vitest and Jest
 
-Both write Istanbul's `coverage/coverage-summary.json` with the `json-summary` reporter. Use the runner's reporters and a short Node script, not a coverage-reporting action.
+Both write `coverage/coverage-summary.json` with the reporter `json-summary`, and `coverage/index.html`
+with `html`. (`coverage/lcov-report/` comes only from `lcov`.)
 
-- **Vitest** needs its provider package at the same version as `vitest` (`@vitest/coverage-v8` or `@vitest/coverage-istanbul`). Install it with the repository's package manager (pnpm, npm, yarn), and commit the lockfile so a frozen-lockfile install in CI passes. In `vite.config.*` / `vitest.config.*`:
+- **Vitest** needs `@vitest/coverage-v8` or `@vitest/coverage-istanbul` at the version of `vitest`, with
+  the lockfile committed. In its configuration:
 
   ```ts
   coverage: {
     provider: "v8",
     reporter: ["text", "json-summary", "html"],
-    reportOnFailure: true, // a red suite still writes the summary the CI step reads
+    reportOnFailure: true, // without it, a red suite writes no report
   }
   ```
 
-  Run it with `vitest run --coverage`, through the package's existing script (`test:coverage`) when there is one.
+  Then `vitest run --coverage`.
 - **Jest**: `--coverage --coverageReporters=text --coverageReporters=json-summary --coverageReporters=html`.
-- The `html` reporter writes `coverage/index.html`, not `coverage/lcov-report/`. `lcov-report/` is only written by the `lcov` reporter. Upload the directory the reporter actually wrote, and check it locally.
+- **Neither counts a file that no test loads**, so the total looks better than it is. To count them, set
+  `coverage.include` in Vitest and `collectCoverageFrom` in Jest. The number drops, so say which one you
+  report.
 
 ```yaml
-- name: Dashboard coverage summary
-  if: always()
-  working-directory: dashboard   # the package's directory, if not the root
+- name: JavaScript coverage summary
+  if: ${{ !cancelled() }}
+  working-directory: web # the folder of the package
+  env:
+    STATUS: ${{ job.status }}
   run: |
-    if [ ! -f coverage/coverage-summary.json ]; then
-      echo "coverage/coverage-summary.json was not produced; the tests may have failed before coverage ran." >> "$GITHUB_STEP_SUMMARY"
-      exit 0
-    fi
     node - <<'NODE' >> "$GITHUB_STEP_SUMMARY"
-    const { total } = require('./coverage/coverage-summary.json');
+    const { existsSync } = require('node:fs');
+    const file = './coverage/coverage-summary.json';
+    const total = existsSync(file) && require(file).total;
     console.log('## JavaScript coverage\n');
-    console.log('| Metric | Covered | Total | % |');
-    console.log('|---|---:|---:|---:|');
+    if (!total || !total.lines.total) {
+      console.log(`Nothing was measured: ${file} is missing, or no test loaded a source file.`);
+      process.exit(0);
+    }
+    if (process.env.STATUS !== 'success') console.log('The job failed, so the total may leave code out.\n');
+    console.log('| Metric | Covered | Total | % |\n|---|---:|---:|---:|');
     for (const key of ['lines', 'statements', 'functions', 'branches']) {
-      const metric = total[key];
-      console.log(`| ${key} | ${metric.covered} | ${metric.total} | ${metric.pct}% |`);
+      const { covered, total: all, pct } = total[key];
+      console.log(`| ${key} | ${covered} | ${all} | ${all ? pct : 'n/a'} |`);
     }
     NODE
 
-- name: Upload JavaScript coverage HTML
-  if: always()
-  uses: actions/upload-artifact@<pinned as the repository pins>
+- name: Upload JavaScript coverage
+  if: ${{ !cancelled() }}
+  uses: actions/upload-artifact@<pin>
   with:
     name: coverage-web
-    path: dashboard/coverage   # upload paths are not affected by working-directory
+    path: web/coverage
     retention-days: 7
     if-no-files-found: ignore
 ```
 
-`working-directory` applies to `run:` steps only; an `uses:` step's `path` is relative to the workspace root.
+## Floor
 
-## Floors
+Only when the user asks.
 
-Only when the user asks. Measure first, and measure what CI will see: run the target in a fresh clone (`git clone -q <repo> <scratch dir>`), not in the working checkout. A working checkout has build outputs, fetched binaries and caches; tests that skip without them run there, and the local total reads higher than CI's. A floor of 85 set against a local 85.7% failed main at 84.7%. Then offer the user numbers below today's total, for example rounded down to the nearest 5, or about 3 points under. Say which option leaves no slack (a floor equal to today's number means any drop fails).
+1. **Measure what CI will see**, in a fresh clone under `~/.cache/gha-coverage-summary`, and delete the
+   clone afterwards. A working checkout has build outputs and downloaded tools, so tests that CI skips
+   run there and the total is higher.
+2. **Offer numbers below that total**, such as 3 points less, and let the user choose. A floor equal to
+   the total fails on the first small drop.
+3. **Put it in the target that CI calls**, so that it fails the same way on a laptop, and never in the
+   summary step. Vitest: `coverage.thresholds: { statements: N }`. Jest:
+   `coverageThreshold: { global: { statements: N } }`. Go, after `go test`:
 
-- **Put the gate in the target CI already calls** (`task test`, the package script), so it fails the same way locally. Keep it out of `always()` steps.
-- **Go**: after `go test`,
+   ```bash
+   go tool cover -func=coverage.out | awk -v floor=N '
+     /^total:/ { seen = 1; got = $3 + 0; printf "coverage %s%%, floor %s%%\n", got, floor }
+     END { exit (!seen || got < floor) }'
+   ```
 
-  ```bash
-  total=$(go tool cover -func=coverage.out | awk '/^total:/ {print $3}' | tr -d '%')
-  awk -v got="$total" -v floor="$FLOOR" 'BEGIN {
-    if (got + 0 < floor + 0) { printf "coverage is %s%%, below the floor of %s%%\n", got, floor; exit 1 }
-    printf "coverage: %s%% (floor %s%%)\n", got, floor
-  }'
-  ```
+4. **Prove that it fails**: put the floor above the total, run the target and see it fail. Then restore
+   the number and see it pass.
+5. Beside the number, write the rule: raise it when coverage stays higher, and never lower it to let a
+   change in.
 
-- **Vitest**: `coverage.thresholds: { statements: N }`. **Jest**: `coverageThreshold` in its config.
-- Write the rule beside the number: raise it when coverage has moved up and stayed; never lower it to let a change through.
-- **Prove it can fail.** Temporarily set the floor above today's number, run the target, and see it fail with the message. Then restore the number and see it pass. Some runners do not let a command-line variable override a task's own variable (Task does not), so edit the file for the plant.
+## Check
 
-## Validate
-
-- **actionlint.** If it is not installed, run `go run github.com/rhysd/actionlint/cmd/actionlint@latest <files>`. Self-hosted or third-party runner labels (`runs-on/fleet=...`, `ubuntu-latest-16-cores`) are reported as unknown unless `.github/actionlint.yaml` lists them. That error is not yours: tell the user, and use `-ignore 'label "<prefix>'` to see the rest.
-- **Run the changed targets locally**: tests with coverage, the summary's input file exists, the HTML opens, the repository's lint and prose/reference checks still pass.
-- **Final checks.** No PR-write permission, PR-commenting action, secret, or external service was added. The producer, summary, and artifact use the same paths. The summary and upload steps tolerate missing output, so the test result still decides the job. No threshold was added that the user did not choose.
+- Run the changed target. The profile or the JSON exists, and the HTML opens.
+- Run the script of the summary step by hand with `GITHUB_STEP_SUMMARY` set to a file, once with the
+  coverage file and once without it.
+- Run `actionlint` on the workflow (`go run github.com/rhysd/actionlint/cmd/actionlint@latest <file>` when
+  it is not installed). An unknown label of a self-hosted runner is not your error: tell the user, and hide
+  it with `-ignore 'label "<prefix>'` to see the rest.
 
 ## Report
 
-State the changed files and the artifact names. Say where the result appears: Actions run → job → **Summary**, and the HTML under **Artifacts** for 7 days. Give the locally measured totals. Say what you left alone and why: an external uploader, a stack without a coverage provider, an actionlint finding on lines you did not touch. Say that the workflow has not run in CI until it is pushed.
+Say which files changed, the totals measured here, and where to look: the run, the job's **Summary**, and
+**Artifacts**. Say what you left as it was and why, and that the workflow has not run on GitHub until
+somebody pushes it.
