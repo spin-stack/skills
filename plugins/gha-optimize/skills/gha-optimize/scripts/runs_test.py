@@ -151,7 +151,8 @@ class Jobs(unittest.TestCase):
 
 class Numbers(unittest.TestCase):
     def test_a_percentile_is_the_nearest_rank(self):
-        self.assertEqual([pct(range(1, 11), 90), pct(range(1, 11), 100), pct([1, 9], 50), pct([7], 90), pct([], 50)], [9, 10, 1, 7, None])
+        self.assertEqual([pct(range(1, 11), 90), pct(range(1, 11), 100), pct([1, 9], 50), pct(range(1, 6), 50), pct([7], 90), pct([], 50)],
+                         [9, 10, 1, 3, 7, None])
 
     def test_the_first_word_that_names_a_phase_decides(self):
         for step, want in {

@@ -79,8 +79,9 @@ python3 <skill>/scripts/collect_test_logs.py -R owner/repo -w ci.yml -n 10 -J '<
 python3 <skill>/scripts/test_signals.py <folder>
 ```
 
-It reads `go test -v` and `-json` in the logs, and JUnit XML from artifacts (`-a <glob>`). If a lane has
-none of them, to write JUnit XML is the first proposal.
+It reads `go test -v` and `-json` in the logs, and JUnit XML from artifacts (`-a <glob>`, as narrow as
+possible: the reports of one large run unpack to gigabytes). If a lane has none of them, to write JUnit
+XML is the first proposal.
 
 | Signal | What to do |
 |---|---|
