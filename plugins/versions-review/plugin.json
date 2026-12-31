@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "versions-review",
   "description": "Only for the spin-stack organization's repositories: say what every versions.yaml pins behind its upstream and what two repositories pin differently, ask once about one table, and apply the accepted bumps as one pull request for each repository",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "author": {
     "name": "spin-stack"
   },

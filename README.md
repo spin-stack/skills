@@ -18,12 +18,11 @@ writing. Every skill runs the same in both hosts, without MCP servers or host-sp
 | [ui-hill-climb](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) | Makes the UI of an existing web app better in rounds: you pick the direction on a real screen, reviewers who do not know which version is new compare screenshots, and a round counts only when it wins by more than their measured noise. Long and costly; opt-in. |
 | [d2-diagrams](plugins/d2-diagrams/skills/d2-diagrams/SKILL.md) | Puts D2 diagrams in a page or a repository so that they read well there: a pinned D2, the size of the text at the page's width, shared classes, and a look at the render before calling it done. Reads D2's own skill for the language. |
 
-Two plugins only work inside a [spin-stack](https://github.com/spin-stack) checkout:
+One plugin only works inside a [spin-stack](https://github.com/spin-stack) checkout:
 
 | Plugin | What it does |
 |---|---|
 | [versions-review](plugins/versions-review/skills/versions-review/SKILL.md) | Finds what every `versions.yaml` of the organization pins behind its upstream, and what two repositories pin differently, asks once about one table, and opens one PR per repository. |
-| [website-docs-sync](plugins/website-docs-sync/skills/website-docs-sync/SKILL.md) | Brings the Spinbox documentation site up to a `spin` release: pins, reference, and the pages checked against that release's source and CLI. |
 
 ## Install
 
@@ -94,7 +93,7 @@ Most skills use the target repository's own tools. The extras:
   has no such hook, so there the skill's rule stands alone. To change the program
   (`cmd/capataz` and `internal/`, Go): `task capataz:test`, raise the version in its manifest, then
   `task capataz:sums` and commit the checksums.
-- **versions-review**, **website-docs-sync**: Go, `git`, `gh` logged in with read access to the
+- **versions-review**: Go, `git`, `gh` logged in with read access to the
   organization's repositories, and go-tools' [`task`](https://spin-stack.github.io/go-tools/start/).
 
 ## Layout
