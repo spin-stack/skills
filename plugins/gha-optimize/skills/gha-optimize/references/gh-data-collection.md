@@ -253,22 +253,7 @@ The initial goal is to observe and measure.
 
 ---
 
-## 13. Persist a small sample for local analysis
-
-If you need to compute percentiles or correlate jobs, you can temporarily save JSON:
-
-```bash
-gh run list \
-  --limit 100 \
-  --json databaseId,workflowName,event,conclusion,createdAt,startedAt,updatedAt \
-  > /tmp/gha-runs.json
-```
-
-and combine it with job information. Do not add these artifacts to the repository.
-
----
-
-## 14. Recommended procedure
+## 13. Recommended procedure
 
 When `gh` is available, follow this order:
 
