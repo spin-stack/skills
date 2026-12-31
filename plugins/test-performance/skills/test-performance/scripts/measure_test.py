@@ -12,9 +12,15 @@ import unittest
 import measure
 
 HERE = pathlib.Path(__file__).resolve().parent
-HOLD = """import sys, time
+# Holds 60 MiB until the three of them hold it at once.
+HOLD = """import os, pathlib, time
 data = bytearray(60 << 20)
 data[::4096] = b"x" * len(data[::4096])
+turn = pathlib.Path(os.environ["TURN"])
+turn.mkdir(exist_ok=True)
+(turn / str(os.getpid())).touch()
+while len(list(turn.iterdir())) < 3:
+    time.sleep(0.01)
 time.sleep(0.5)
 """
 
@@ -113,9 +119,9 @@ class Runs(unittest.TestCase):
         self.assertEqual(self.row(done, "tests passed"), ["3", "2", "NOT THE SAME TESTS"])
 
     def test_the_first_run_is_not_counted(self):
-        done = self.measure("-n", "2", "test -e built || sleep 1; touch built; echo 1 passed")
-        self.assertRegex(done.stdout, r"first run, not counted: wall 1\.")
-        self.assertRegex(self.row(done, "wall s")[0], r"^0\.\d+ \(0\.\d+ to 0\.")
+        done = self.measure("-n", "2", "test -e built || sleep 2; touch built; echo 1 passed")
+        self.assertRegex(done.stdout, r"first run, not counted: wall [2-9]")
+        self.assertRegex(self.row(done, "wall s")[0], r"to [01]\.\d+\)$")
 
     def test_without_systemd_it_says_so_and_measures_the_rest(self):
         (self.dir / "bin").mkdir()
@@ -127,7 +133,7 @@ class Runs(unittest.TestCase):
 
     def test_memory_of_processes_at_once_is_their_sum(self):
         (self.dir / "hold.py").write_text(HOLD)
-        done = self.measure("-n", "1", f"for i in 1 2 3; do {sys.executable} hold.py & done; wait")
+        done = self.measure("-n", "1", f"export TURN=$$; for i in 1 2 3; do {sys.executable} hold.py & done; wait")
         largest = self.median(done, "largest process MiB")
         together = self.median(done, "all processes at once MiB")
         self.assertTrue(60 <= largest < 90, done.stdout)
