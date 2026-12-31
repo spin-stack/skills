@@ -78,7 +78,7 @@ codex plugin add <plugin>@spin-stack           # installs the refreshed version
 
 Most skills use the target repository's own tools. The extras:
 
-- **gha-optimize**: `gh` logged in with read access to the repository's Actions, `jq`, `python3`.
+- **gha-optimize**: `gh` logged in with read access to the repository's Actions, and `python3`.
 - **test-performance**: `python3`; Linux with systemd for the memory of all processes at once.
 - **ui-hill-climb**: Node 20.11 or later, and Playwright in the target repository
   (`npm i -D playwright @axe-core/playwright`), the app running locally, and two reviewers or more:

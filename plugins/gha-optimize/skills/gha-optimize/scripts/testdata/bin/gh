@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""A gh that answers from a recorded file, so that the tests need no network.
+
+FAKE_GH_DATA is the recording. FAKE_GH_ERRORS is a JSON object of path to error, for answers that a
+public repository cannot give. FAKE_GH_OLD=1 is a gh from before --allow-escape-sequences.
+"""
+import json, os, sys
+
+args = sys.argv[1:]
+with open(os.environ["FAKE_GH_DATA"]) as f:
+    data = json.load(f)
+errors = json.loads(os.environ.get("FAKE_GH_ERRORS", "{}"))
+old = os.environ.get("FAKE_GH_OLD") == "1"
+
+
+def fail(message, body=""):
+    sys.stdout.write(body)
+    sys.exit(message)
+
+
+if args[:2] == ["run", "list"]:
+    print(json.dumps(data["runs"]))
+elif args == ["api", "--help"]:
+    print("  --paginate" if old else "  --paginate\n  --allow-escape-sequences[=true|false]")
+elif args[0] == "api":
+    path = args[-1]
+    if path in errors:
+        fail(errors[path], '{"message": "an error body, on standard output as gh prints it"}')
+    if path in data.get("logs", {}):
+        if old and "--allow-escape-sequences" in args:
+            fail("unknown flag: --allow-escape-sequences")
+        if not old and "--allow-escape-sequences" not in args:
+            fail("the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway")
+        print("\n".join(data["logs"][path]))
+    elif path in data["api"]:
+        print(json.dumps(data["api"][path]))
+    else:
+        fail("gh: Not Found (HTTP 404)", '{"message": "Not Found", "status": "404"}')
+else:
+    fail(f"the recording has no answer for: gh {' '.join(args)}")

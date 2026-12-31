@@ -101,7 +101,7 @@ Selection data ages. Anything built from coverage needs a regular rebuild on the
 CI already holds evidence about the tests. Collect it:
 
 ```bash
-"$SKILL_DIR/scripts/collect_test_logs.sh" -w ci.yml -n 10 -J '<test jobs regex>' -o /tmp/gha-tests
+python3 "$SKILL_DIR/scripts/collect_test_logs.py" -w ci.yml -n 10 -J '<test jobs regex>' -o /tmp/gha-tests
 python3 "$SKILL_DIR/scripts/test_signals.py" /tmp/gha-tests
 ```
 
@@ -126,4 +126,4 @@ Report what was found as code changes the repository's owners can take: which te
 python3 "$SKILL_DIR/scripts/scan_repos.py" <directory-of-repositories>
 ```
 
-It is static and gives one row per repository: test files per stack, runner, what selects today, workflow-level `paths` on PRs, and which safety nets exist. Its cells are hints from a grep. Then run `collect_runs.sh` and `gha_metrics.py` on each repository that has tests and rank by measured PR wait and runner-minutes. Propose selection only where the suite is large, tests are on the critical path, and changes are local. Most small repositories need none of this: a 2-minute gate has nothing to gain, so say so and move on. Each repository gets its own proposals and its own PR.
+It is static and gives one row per repository: test files per stack, runner, what selects today, workflow-level `paths` on PRs, and which safety nets exist. Its cells are hints from a grep. Then run `collect_runs.py` and `gha_metrics.py` on each repository that has tests and rank by measured PR wait and runner-minutes. Propose selection only where the suite is large, tests are on the critical path, and changes are local. Most small repositories need none of this: a 2-minute gate has nothing to gain, so say so and move on. Each repository gets its own proposals and its own PR.

@@ -127,7 +127,7 @@ Adopting the lockfile is a security change, not an optimization: it is its own P
 
 Source: [Actions Performance Metrics GA, 2025-03-14](https://github.blog/changelog/2025-03-14-actions-performance-metrics-are-generally-available-and-enterprise-level-metrics-are-in-public-preview/).
 
-Repository and organization Insights show workflow and job run times, queue times and failure rates for up to a year. There is no REST API for these views, so `collect_runs.sh` stays the primary source; use Insights to cross-check a baseline and to see a year of trend that 100 runs cannot show.
+Repository and organization Insights show workflow and job run times, queue times and failure rates for up to a year. There is no REST API for these views, so `collect_runs.py` stays the primary source; use Insights to cross-check a baseline and to see a year of trend that 100 runs cannot show.
 
 ## Smaller changes worth knowing
 

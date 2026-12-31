@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""ghatrace_serial.py — Across a workflow's last runs, which parts run one after another and what that costs.
+"""ghatrace_serial.py: across a workflow's last runs, which parts run one after another and what that costs.
 
 Usage:
-    python3 scripts/ghatrace_serial.py <collect_ghatrace-dir> [--min 5] [--top 25] [--lane REGEX] [--json]
-    python3 scripts/ghatrace_serial.py run1/trace.html run2/trace.html ...
+    python3 ghatrace_serial.py <folder that collect_ghatrace.py printed> [--min 5] [--top 25] [--lane REGEX] [--json]
+    python3 ghatrace_serial.py run1/trace.html run2/trace.html ...
 
 Reads the tree ghatrace embeds in each trace.html (job > steps > composite steps > spans > go test
 packages > tests) and, for every node with two or more children of at least --min seconds, measures:
@@ -26,6 +26,7 @@ wait for a runner, since a job queued late because no runner was free looks seri
 """
 import argparse, json, os, re, statistics, sys
 from collections import Counter, defaultdict
+from ghdata import pct
 
 DATA = "const data = "
 
@@ -43,10 +44,10 @@ def pages(args):
     out = []
     for p in args:
         if os.path.isdir(p):
-            for d in sorted(os.listdir(p)):
-                f = os.path.join(p, d, "trace.html")
-                if os.path.isfile(f):
-                    out.append((d, f))
+            # Only the runs that the collector listed: the folder can hold older ones, of another event.
+            with open(os.path.join(p, "runs.json")) as f:
+                listed = [str(r["databaseId"]) for r in json.load(f) if r["page"] != "missing"]
+            out += [(run, os.path.join(p, run, "trace.html")) for run in listed]
         else:
             out.append((os.path.basename(os.path.dirname(os.path.abspath(p))) or p, p))
     return out
@@ -88,11 +89,6 @@ def secs(ms):
     s = int(round(ms / 1000))
     m, s = divmod(s, 60)
     return f"{m}m{s:02d}s" if m else f"{s}s"
-
-
-def pct(values, q):
-    v = sorted(values)
-    return v[min(len(v) - 1, int(round(q * (len(v) - 1))))]
 
 
 def main():
@@ -142,18 +138,18 @@ def main():
     if a.json:
         json.dump({"runs": seen, "wall_ms": walls, "chains": chains.most_common(), "serial": serial,
                    "overlapped": overlapped,
-                   "waits_ms": {k: {"p50": pct(v, .5), "p90": pct(v, .9)} for k, v in waits.items()}},
+                   "waits_ms": {k: {"p50": pct(v, 50), "p90": pct(v, 90)} for k, v in waits.items()}},
                   sys.stdout, indent=1, ensure_ascii=False)
         return
 
     print(f"# ghatrace: what runs one after another ({seen} runs)\n")
-    print(f"wall p50 {secs(pct(walls, .5))} · p90 {secs(pct(walls, .9))} · max {secs(max(walls))}\n")
+    print(f"wall p50 {secs(pct(walls, 50))} · p90 {secs(pct(walls, 90))} · max {secs(max(walls))}\n")
     print("## Critical chain of jobs\n\n| runs | chain |\n|---:|---|")
     for c, n in chains.most_common(5):
         print(f"| {n} | {c} |")
     print("\n## Wait for a runner, per job\n\n| job | runs | p50 | p90 |\n|---|---:|---:|---:|")
-    for k, v in sorted(waits.items(), key=lambda kv: -pct(kv[1], .9))[:a.top]:
-        print(f"| {k} | {len(v)} | {secs(pct(v, .5))} | {secs(pct(v, .9))} |")
+    for k, v in sorted(waits.items(), key=lambda kv: -pct(kv[1], 90))[:a.top]:
+        print(f"| {k} | {len(v)} | {secs(pct(v, 50))} | {secs(pct(v, 90))} |")
     print(f"\n## In sequence (conc < 1.15, children ≥ {a.min:g}s), by ceiling × critical share\n")
     print("| path | kind | runs | crit | children | sum | union | conc | ceiling | order (most frequent) |")
     print("|---|---|---:|---:|---:|---:|---:|---:|---:|---|")

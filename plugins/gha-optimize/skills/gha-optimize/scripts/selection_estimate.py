@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""selection_estimate.py — What test selection would have skipped on a repository's merged PRs.
+"""selection_estimate.py: what test selection would have skipped on a repository's merged PRs.
 
 Usage (from the repository, read-only):
-    python3 scripts/selection_estimate.py [-n PRS] [--repo owner/repo] [--full-trigger GLOB]...
+    python3 selection_estimate.py [-n PRS] [--repo owner/repo] [--full-trigger GLOB]...
         [--docs GLOB]... [--other-stack DIR]... [--go-tags TAGS] [--go-closure NAME=PKG[,PKG]]...
         [--max-share 0.25] [--json]
 
@@ -26,6 +26,7 @@ package or runs a built binary; the shadow period in references/test-selection.m
 import argparse, fnmatch, json, os, subprocess, sys
 from collections import Counter, defaultdict
 from statistics import median
+from ghdata import Unavailable, gh, pct
 
 GH_FILES_LIMIT = 100  # gh pr list returns at most this many files per PR
 
@@ -160,10 +161,11 @@ def classify(files, full_triggers, docs, graph, max_share, other_stacks=()):
 
 
 def fetch_prs(n, repo):
-    cmd = ["gh", "pr", "list", "--state", "merged", "-L", str(n), "--json", "number,files"]
-    if repo:
-        cmd += ["-R", repo]
-    return [{"number": p["number"], "files": [f["path"] for f in p["files"]]} for p in json.loads(subprocess.check_output(cmd, text=True))]
+    try:
+        out = gh("pr", "list", "--state", "merged", "-L", str(n), "--json", "number,files", *(["-R", repo] if repo else []))
+    except Unavailable as e:
+        sys.exit(f"selection_estimate: {e}")
+    return [{"number": p["number"], "files": [f["path"] for f in p["files"]]} for p in json.loads(out)]
 
 
 def estimate(prs, full_triggers, docs, graph, max_share=0.25, other_stacks=()):
@@ -203,11 +205,10 @@ def estimate(prs, full_triggers, docs, graph, max_share=0.25, other_stacks=()):
         "full_because_top_path": dict(named.most_common(10)),
     }
     if graph:
-        shares.sort()
         out["test_binaries"] = n_tests
         out["selected_share"] = {
             "median": round(median(shares), 3) if shares else None,
-            "p90": round(shares[min(len(shares) - 1, int(len(shares) * 0.9))], 3) if shares else None,
+            "p90": round(pct(shares, 90), 3) if shares else None,
             "mean": round(sum(shares) / len(shares), 3) if shares else None,
         }
         out["closures"] = {k: {"prs_reaching": closure_hits[k], "share": round(closure_hits[k] / n, 3)} for k in graph.closures}
