@@ -9,7 +9,7 @@ Complete reference of principles. `SKILL.md` contains the procedure; this file e
 - 2. Mandatory metrics
 - 3. Analyze the critical path (and remove non-blocking work)
 - 4. Checkout as infrastructure; network timeouts/retries
-- 5. Caching is not free: when to remove a cache (read-only tokens on untrusted triggers)
+- 5. Caching is not free: when to remove a cache
 - 6. Reduce setup before increasing parallelism (cost model)
 - 7. Remove repeated setup (move to images/composite actions/snapshots)
 - 8. Install only what is needed (monorepos, filters)
@@ -278,7 +278,7 @@ Prefer caching relatively stable components:
 
 Avoid adding `actions/cache` automatically.
 
-Two platform facts change the arithmetic (`platform.md`): since June 2026 a run from an untrusted trigger, such as a `pull_request` from a fork, can restore the default branch's cache but cannot save, so its hit rate is whatever `push` to the default branch keeps warm, and a key that hashes the PR's lockfile misses whenever the PR touches it; use `restore-keys` with a stable prefix and expect saves only from trusted events. And the 10 GB per-repository limit is now a default an admin can raise against billed storage ($0.07 per GiB-month), so raising it is a cost decision that needs the hit rate the eviction is costing.
+Two platform facts change the arithmetic (`platform.md`): what a pull request saves is restored by that pull request only, so the first run of each one gets what `push` to the default branch keeps warm, and a key that hashes the lockfile misses whenever the PR touches it unless `restore-keys` has a stable prefix. And the 10 GB per-repository limit is now a default an admin can raise against billed storage ($0.07 per GiB-month), so raising it is a cost decision that needs the hit rate the eviction is costing.
 
 ---
 

@@ -34,7 +34,20 @@ What it changes in the cost model:
 - **Services without `sleep`.** A database started with `background: true` and stopped with `cancel` replaces `docker run -d` + a polling loop + a cleanup step, and its logs stay separate from the test step's.
 - **Fail-fast interaction (fail-fast.md).** Because the failure surfaces at the wait, place the `wait` for anything whose failure should stop the job as early as its result is needed, not at the end. A `parallel` group of three builds fails only once all three have finished; if one build is the usual culprit, run it in the foreground first and the other two in the background.
 
-Before proposing: confirm the runner supports it (GitHub-hosted does; self-hosted needs the runner version the changelog names, so check `actions/runner` releases and the repository's runner fleet), and confirm nothing in the group writes to the same path or port.
+Before proposing: confirm the runner supports it (GitHub-hosted does; a self-hosted one needs [`actions/runner` 2.336.0](https://github.com/actions/runner/releases/tag/v2.336.0), which fixes the job result after a cancelled background step), and confirm nothing in the group writes to the same path or port.
+
+**actionlint rejects this syntax.** Version 1.7.12, the latest on 2026-12-30, fails on `background`, `wait`, `wait-all`, `cancel` and `parallel`, and also on `cache-mode` and `concurrency.queue`. Support is an open pull request ([#694](https://github.com/rhysd/actionlint/pull/694)). Run the newest actionlint on the changed file first. If it still fails and the repository's gate runs it, the proposal includes this file, or the gate turns red:
+
+```yaml
+# .github/actionlint.yaml
+paths:
+  .github/workflows/ci.yml:
+    ignore: # until actionlint knows parallel steps
+      - 'step must run script with "run" section or run action with "uses" section'
+      - 'unexpected key "background" for step'
+```
+
+The cost to state: actionlint does not look inside a `parallel` group, so an injection there goes unseen. zizmor 1.34 does look, and calls its support experimental.
 
 ## Concurrency groups with a queue (May 2026)
 
@@ -51,8 +64,8 @@ Hosted runner prices fell by up to 39% on 2026-01-01. The announced $0.002 per m
 | Runner (`runs-on`) | USD / minute | Note |
 |---|---|---|
 | `ubuntu-slim`, Linux 1 vCPU, 5 GB RAM | 0.002 | container, not a VM; 15-minute hard limit; for labelers, change detection, gate and summary jobs, lint of a few files |
-| Linux 2-core x64 (`ubuntu-latest`) | 0.006 | |
-| Linux 2-core arm64 (`ubuntu-24.04-arm`) | 0.005 | standard arm64 is free in public repositories, unavailable in private ones (larger arm64 runners instead) |
+| Linux 2-core x64 (`ubuntu-latest`) | 0.006 | 2 cores and 8 GB in a private repository, 4 cores and 16 GB in a public one |
+| Linux 2-core arm64 (`ubuntu-24.04-arm`) | 0.005 | a standard runner in private repositories too, 2 cores and 8 GB; free in public ones |
 | Linux 4-core x64 / arm64 | 0.012 / 0.008 | |
 | Linux 8-core x64 / arm64 | 0.022 / 0.014 | |
 | Linux 16-core x64 / arm64 | 0.042 / 0.026 | |
@@ -61,7 +74,7 @@ Hosted runner prices fell by up to 39% on 2026-01-01. The announced $0.002 per m
 | Windows 2-core | 0.010 | |
 | macOS 3- or 4-core | 0.062 | |
 
-Larger runners need Team or Enterprise Cloud, do not consume included minutes, and are not free for public repositories.
+Larger runners (4 cores and more in a private repository) need Team or Enterprise Cloud and are not free for public repositories. Included usage can pay for them.
 
 What it changes in the cost model:
 
@@ -76,7 +89,8 @@ Sources: [cache service v2, 2025-02](https://github.blog/changelog/2024-12-05-no
 
 - The cache backend was rewritten in February 2025 (uploads up to about 80% faster on hosted runners; `actions/cache` v4+ and runner 2.231.0+ required). Older measurements of `cache save` cost are stale; re-measure before keeping a "save is too slow" conclusion.
 - The 10 GB per-repository limit is now a default an admin can raise, with the excess billed at $0.07 per GiB-month measured hourly at peak. Least-recently-used entries are evicted at the limit. Raising it is a cost decision, so a proposal must show the hit rate that the eviction is costing (directive §5).
-- **Runs from untrusted triggers get a read-only cache token** (June 2026): a `pull_request` from a fork can restore the default branch's cache but cannot save. Their hit rate depends on `push` to the default branch keeping the cache warm, and a key that includes the PR's lockfile hash will miss whenever the PR changes the lockfile. Design the key for restore from the default branch (`restore-keys` with a prefix) and expect saves only from trusted events.
+- **A pull request's cache is its own.** A `pull_request` run, from a fork or not, restores and saves. What it saves belongs to its merge ref, so no other PR can restore it. The first run of each PR restores what `push` to the default branch saved, so a cache that only `pull_request` runs write is cold for every new PR. Give the key a `restore-keys` prefix, or a PR that changes the lockfile starts from nothing.
+- **The read-only cache (June 2026) is for events that run on the default branch for somebody outside**: `pull_request_target`, `issue_comment`, `workflow_run`. A save there warns and does not fail. [`cache-mode`](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#controlling-cache-access-with-cache-mode) (`read`, `write`, `write-only`, `none`) sets it for a workflow or a job. Never propose `write` on those events: it lets outside input poison the cache that trusted jobs restore.
 
 ## Artifacts and retention
 
@@ -117,7 +131,7 @@ What it changes for this skill:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - run: gh extension install github/gh-actions-lock --pin v0.4.1
+      - run: gh extension install github/gh-actions-lock --pin <version>
       - run: gh actions-lock --verify
 ```
 
