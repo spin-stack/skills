@@ -55,8 +55,8 @@ Ask in plain words, and the skill whose description matches loads itself:
 
 Or invoke one by name: `/<plugin>:<plugin>` in Claude Code (`/gha-optimize:gha-optimize`),
 `$<plugin>` in Codex (`$gha-optimize`). capataz's skill has a name of its own:
-`/capataz:partieron`, `$partieron`. The opt-in skills (test-performance, once-and-only-once,
-ui-hill-climb, capataz) run only when invoked or asked for by name.
+`/capataz:partieron`, `$partieron`. The opt-in skills (once-and-only-once, ui-hill-climb,
+capataz) run only when invoked or asked for by name.
 
 ## Update
 
@@ -113,7 +113,14 @@ plugins/<plugin>/
 
 The catalog repeats each plugin's description from its manifest, and `scripts/validate.sh` fails
 when the two differ. It finds the plugins in the catalog and checks every script it finds, so a
-new plugin needs no line there.
+new plugin needs no line there. It also holds every skill to four rules:
+
+- The version is in `plugin.json` and nowhere else.
+- The description is one line of at most 400 characters, and says when to load the skill and when not.
+- Nothing writes to `/tmp`, which is memory on many machines. A script writes under
+  `${XDG_CACHE_HOME:-$HOME/.cache}/<plugin>/`, and `mktemp` names its folder.
+- A script that decides something has tests beside it, named `*_test.sh`, `*_test.py` or
+  `*.test.mjs`. They run offline, and the validator runs every one it finds.
 
 ## Contributing
 

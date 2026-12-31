@@ -34,7 +34,8 @@ landing, go only if you may push.
 4. **One unit at a time.** Change, run its check, commit, go on. For a bug, the failing test is its
    own commit before the fix.
 5. **Test what a caller can see.** Imagine breaking the behavior: the test must fail. Imagine
-   rewriting the internals: it must pass. The expected value comes from the requirement, never from
+   rewriting the internals: it must pass. If a test already fails on that break, extend it and add
+   none. If the test needs an export, a flag or a hook that only tests use, test at the real boundary. The expected value comes from the requirement, never from
    the code under test. Do not loosen a test to make it pass.
 6. **Two failed fixes mean a wrong assumption.** Write down the sentence both relied on and test it
    before a third.

@@ -10,6 +10,30 @@ jq -e '.name == "spin-stack"' "$market" >/dev/null
 # The catalog and the folders name the same plugins.
 diff <(jq -r '.plugins[].name' "$market" | sort) <(ls "$root/plugins" | sort)
 
+# The front matter of a skill: no version, which plugin.json holds, and a description that fits a
+# listing, on one line.
+front_matter() {
+  awk 'NR > 1 && $0 == "---" { exit } NR > 1' "$1" >"$scratch/front"
+  ! grep -nE '^[[:space:]]*version:' "$scratch/front" || { echo "$1: the version lives in plugin.json only" >&2; return 1; }
+  local description
+  description=$(sed -nE 's/^description: *"?(.*[^"])"?$/\1/p' "$scratch/front")
+  [ -n "$description" ] && [[ $description != [\>\|]* ]] && [ "${#description}" -le 400 ] ||
+    { echo "$1: the description is one line of at most 400 characters, and this one has ${#description}" >&2; return 1; }
+}
+
+# refuse WHY ARGS...: fail, with the lines, if rg finds ARGS. A bare `! rg` would not stop the script.
+refuse() {
+  local why=$1
+  shift
+  if rg -n "$@"; then
+    echo "validate: the lines above: $why" >&2
+    exit 1
+  fi
+}
+
+scratch=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/spin-stack-validate.XXXXXX")
+trap 'rm -rf "$scratch"' EXIT
+
 for plugin in $(jq -r '.plugins[].name' "$market"); do
   dir="$root/plugins/$plugin"
   # One manifest for both hosts. A second one drifts from the first.
@@ -20,6 +44,7 @@ for plugin in $(jq -r '.plugins[].name' "$market"); do
   for skill in "$dir"/skills/*/SKILL.md; do
     grep -qx "name: $(basename "$(dirname "$skill")")" "$skill"
     awk 'NR == 1 { ok = ($0 == "---") } NR > 1 && NR < 20 && $0 == "---" { end = 1 } END { exit !(ok && end) }' "$skill"
+    front_matter "$skill"
   done
 done
 
@@ -34,14 +59,26 @@ done < <(find "$root/plugins" -type f \( -name '*.sh' -o -name '*.py' -o -name '
 
 ui="$root/plugins/ui-hill-climb/skills/ui-hill-climb"
 jq -e '.properties.scores and .properties.pairs' "$ui/references/review.schema.json" >/dev/null
-python3 -B "$root/plugins/gha-optimize/skills/gha-optimize/scripts/selection_test.py" 2>&1 | tail -n 1 | grep -qx OK
+
+# Nothing writes to /tmp, which is memory on many machines: no path under it, no fallback to it, and
+# no mktemp without a folder. capataz is left out: its guard has to name what it refuses.
+refuse 'writes to /tmp' '(^|[^A-Za-z0-9_.~/-])/tmp/[A-Za-z0-9_$]|:-/tmp\b|mktemp( -[a-z]+)* *($|[^" -])' "$root/plugins" --glob '!capataz/**'
+
+# Every test beside a script runs, offline, whichever plugin it belongs to.
+while IFS= read -r t; do
+  case $t in
+    *_test.sh) bash "$t" ;;
+    *_test.py) (cd "$(dirname "$t")" && python3 -B -m unittest -q "$(basename "$t" .py)") ;;
+    *.test.mjs) node --test "$t" ;;
+  esac >"$scratch/test.log" 2>&1 || { cat "$scratch/test.log" >&2; echo "failed: $t" >&2; exit 1; }
+done < <(find "$root/plugins" -type f \( -name '*_test.sh' -o -name '*_test.py' -o -name '*.test.mjs' \) | sort)
 capataz="$root/plugins/capataz/skills/partieron"
 sh -n "$capataz/scripts/capataz"
 # Every file that capataz names exists, and it names every file it has. The commands of its program
 # are held to the same rule by the program's own tests (task capataz:test).
 diff <(rg -oNI '(playbooks|references)/[a-z_-]+\.md|scripts/capataz' "$capataz" --glob '*.md' | sort -u) \
   <(cd "$capataz" && find playbooks references scripts -type f ! -name capataz.sums | sort)
-! rg -F '"${CLAUDE_PLUGIN_ROOT}"/skills/' "$root/plugins" --glob 'SKILL.md'
+refuse 'quotes CLAUDE_PLUGIN_ROOT apart from its path' -F '"${CLAUDE_PLUGIN_ROOT}"/skills/' "$root/plugins" --glob 'SKILL.md'
 
 if command -v claude >/dev/null; then
   claude plugin validate "$root" >/dev/null

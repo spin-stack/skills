@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "spin-stack",
-  "description": "CI/CD, code review, and editorial plugins",
+  "description": "Skills for CI, tests, code review, diagrams, and running work with agents",
   "owner": {
     "name": "spin-stack"
   },

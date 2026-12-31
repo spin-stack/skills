@@ -49,7 +49,7 @@ FAKE
 cat >"$work/bin/fake-versions" <<'FAKE'
 #!/usr/bin/env bash
 # versions check -file F: 1 when a row is behind or the file is refused, 2 when a row was not read.
-echo "${TMPDIR:-/tmp}" >>"$FAKE_LOG"
+echo "${TMPDIR:-unset}" >>"$FAKE_LOG"
 file=${*: -1}
 if grep -q '^refused' "$file"; then echo "versions: field refused not found" >&2; exit 1; fi
 cat "$file"
