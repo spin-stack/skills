@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "website-docs-sync",
   "description": "Only for spin-stack/website: bring the Spinbox docs up to a spin release, with the pins moved, the reference regenerated, and the hand-written pages corrected against the source and that release's CLI, in one pull request to main",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "author": {
     "name": "spin-stack"
   },
