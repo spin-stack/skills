@@ -43,13 +43,13 @@
       "source": "./plugins/gha-coverage-summary"
     },
     {
-      "name": "kiss-yagni-review",
+      "name": "less-code",
       "description": "Review a diff, some files or a package for unused code, idle layers, decisions written twice and hand-written code that the standard library already has, with every finding checked against the code and the repository's own rules; when asked, make the cuts too, one proven deletion at a time",
       "author": {
         "name": "spin-stack"
       },
       "category": "development",
-      "source": "./plugins/kiss-yagni-review"
+      "source": "./plugins/less-code"
     },
     {
       "name": "versions-review",

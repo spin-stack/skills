@@ -18,6 +18,6 @@ own change.
 Many mechanical edits are a script, tried on one file and then run on all.
 
 For a whole repository use `once-and-only-once`, and to shrink code under fixed tests ask
-`kiss-yagni-review` to reduce it, both from this marketplace.
+`less-code` to reduce it, both from this marketplace.
 
 **Report:** what is simpler now, what held the behavior, the comparison's result, what you took back.

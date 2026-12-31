@@ -12,7 +12,7 @@ writing. Every skill runs the same in both hosts, without MCP servers or host-sp
 | [test-audit](plugins/test-audit/skills/test-audit/SKILL.md) | Judges whether tests earn their place, in a file, a package or a whole subsystem, and prunes the duplicated, the implementation-coupled and the ones that cannot fail. A test goes only after the code is broken and another test catches it. Adapted from [OpenClaw](plugins/test-audit/LICENSE) (MIT). |
 | [test-performance](plugins/test-performance/skills/test-performance/SKILL.md) | Finds why tests are slow or heavy on memory and fixes it. Its helper measures the tests and not the build or a cached result, sums the memory of all processes at once, and calls a gain only what five runs a side can show. Covers `go test`, pytest, Vitest, Jest and Cargo. Adapted in part from [OpenClaw](plugins/test-performance/LICENSE) (MIT). |
 | [gha-coverage-summary](plugins/gha-coverage-summary/skills/gha-coverage-summary/SKILL.md) | Adds a coverage Job Summary and a retained HTML artifact to an existing GitHub Actions test job (Go, Vitest, Jest), with no PR comments or external services. |
-| [kiss-yagni-review](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md) | Reviews a diff, some files or a package for unused code, idle layers, decisions written twice and hand-written code the standard library already has. Reports only findings checked against the code and the repository's own rules. Asked to delete or reduce, it makes the cuts on a branch, each one proven. It replaces `code-to-zero`, which is gone: uninstall that (`claude plugin uninstall code-to-zero@spin-stack`), install this, and ask it to reduce. |
+| [less-code](plugins/less-code/skills/less-code/SKILL.md) | Reviews a diff, some files or a package for unused code, idle layers, decisions written twice and hand-written code the standard library already has. Reports only findings checked against the code and the repository's own rules. Asked to delete or reduce, it makes the cuts on a branch, each one proven. It was `kiss-yagni-review`, and it also does what `code-to-zero` did: uninstall those and install this. |
 | [capataz](plugins/capataz/skills/partieron/SKILL.md) | Runs a piece of work end to end as its owner: a playbook for each kind of task, briefs for the agents, proof on the real thing, landing the PRs, and status reports in plain words. Needs no other plugin. Opt-in. |
 | [once-and-only-once](plugins/once-and-only-once/skills/once-and-only-once/SKILL.md) | A campaign of days or weeks over a whole repository: every decision written once, every behavior tested once, the bugs found fixed, the slow paths made faster, each finding with its evidence in a tracker. A security finding goes to the owner in private. Uses the skills above where they are installed. Opt-in. |
 | [ui-hill-climb](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) | Makes the UI of an existing web app better in rounds: you pick the direction on a real screen, reviewers who do not know which version is new compare screenshots, and a round counts only when it wins by more than their measured noise. Long and costly; opt-in. |
@@ -50,8 +50,8 @@ Ask in plain words, and the skill whose description matches loads itself:
 
 - "our CI takes 12 minutes per PR, find out why and how to cut it" (gha-optimize)
 - "audit the tests in pkg/storage for low-value or duplicated coverage" (test-audit)
-- "review the staged diff for overengineering" (kiss-yagni-review)
-- "cut internal/scan down to what is needed" (kiss-yagni-review, which then edits)
+- "review the staged diff for overengineering" (less-code)
+- "cut internal/scan down to what is needed" (less-code, which then edits)
 
 Or invoke one by name: `/<plugin>:<plugin>` in Claude Code (`/gha-optimize:gha-optimize`),
 `$<plugin>` in Codex (`$gha-optimize`). capataz's skill has a name of its own:

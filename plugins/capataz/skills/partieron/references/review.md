@@ -41,5 +41,5 @@ and its scripts yourself, and give the same answer as the brief above asks for. 
 (counts, measurements, "tested") against a run of your own. Post the review only if the user asks
 you to, and leave out of a public comment what you learned from private work.
 
-For needless complexity use the `kiss-yagni-review` skill, and for the worth of tests `test-audit`,
+For needless complexity use the `less-code` skill, and for the worth of tests `test-audit`,
 both from this marketplace, if they are installed.
