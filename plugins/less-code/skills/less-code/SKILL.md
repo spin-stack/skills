@@ -23,12 +23,13 @@ installed, agree on one package to start with.
 1. The scope is what the user named. Otherwise it is their staged and unstaged changes, and you say
    so. With neither, ask for files, a diff or a base branch. Read outside the scope only to judge
    what is in it.
-2. Take the risk tier from the list of files, before you read anything else. The highest one wins,
-   and the report says which files set it.
+2. Start from the risk tier that the list of files suggests. The highest one wins, and the report
+   says which files set it. The tier says where to start, not where to stop: raise it when what you
+   read shows more at stake, and follow what looks wrong wherever it leads.
 
    | Tier | Files | What to do |
    |---|---|---|
-   | Low | Documents, CI and lint configuration, tests only, generated code | Look for unused code and for what the standard library has. Read no reference. With nothing to fix, the report is a paragraph |
+   | Low | Documents, CI and lint configuration, tests only, generated code | Look for unused code and for what the standard library has. The references are rarely worth reading here. With nothing to fix, the report is a paragraph |
    | Medium | Everything else | Every step |
    | High | Authentication, money, cryptography, concurrency and lifecycle, migrations, stored formats, consensus, what `REVIEW.md` names | Every step, step 2 first and strict. Each proposal names the test that holds the behavior, or the test to write first |
 

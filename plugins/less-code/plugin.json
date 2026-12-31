@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "less-code",
   "description": "Review a diff, some files or a package for unused code, idle layers, decisions written twice and hand-written code that the standard library already has, with every finding checked against the code and the repository's own rules; when asked, make the cuts too, one proven deletion at a time",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "author": {
     "name": "spin-stack"
   },

@@ -10,7 +10,7 @@ license: MIT
 The agent that writes a design is a bad judge of it: it sees what it meant. Here others look at the
 pixels, and each question goes to who can answer it:
 
-- **The user chooses the direction** and says when it is good.
+- **The user chooses the direction**, or tells you to, and says when it is good.
 - **The council** (`references/council.md`) says whether a round is better than the best one so far.
   It does not choose the direction.
 - **Scripts** say whether something broke.
@@ -64,8 +64,9 @@ Skip this step when the user has already approved one, such as a design or a pro
 Take one real screen, the one that people use most. Build two or three directions that really differ
 in the app itself, with its data and its components. Capture each with `--only <screen>`, and make a
 page for each with `compare.mjs --only <screen>`. Show the pages with one line on what each direction
-gains and costs, and say which one you would pick. **Then stop until the user chooses.** Reviewers do
-not vote here.
+gains and costs, and say which one you would pick. **Then stop until the user chooses**, unless
+they told you to choose: then pick, write down why, and go on to the first slice, which they see
+before it spreads. Reviewers do not vote here.
 
 Write the choice in `ui-hill-climb/DIRECTION.md` as rules that a reader can apply: type, color roles,
 spacing, widths, density, navigation, states, both themes.
