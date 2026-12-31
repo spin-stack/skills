@@ -31,7 +31,7 @@ another branch changes nothing. It takes about half a minute and prints a block 
 |---|---|
 | `NOT READ`, or a row `not read:` | Report it with its message. It may be behind: never "up to date", never a guess at the newest. |
 | `OLDER` | The newest is before the pin. A finding, not a bump: see step 3. |
-| a row ``moved by `<command>` `` | Only that command moves the entry: propose it with the command, and run that in step 4. The rows of website's `task sources:bump` are an update of the documentation: list them, and leave them out of the proposal (the website-docs-sync skill does that work). |
+| a row ``moved by `<command>` `` | Only that command moves the entry: propose it with the command, and run that in step 4. The rows of website's `task sources:bump` are an update of the documentation: list them, and leave them out of the proposal (the website-docs-sync skill, in that repository, does that work). |
 | a row `follows ...` | The command cannot compute it. The note says which version it takes. |
 | `open:` | A pull request already moves it. Link it in the row, and do not open a second one. |
 | `go.mod:` | See "go-tools as a library" below. |

@@ -79,15 +79,6 @@
       "source": "./plugins/d2-diagrams"
     },
     {
-      "name": "website-docs-sync",
-      "description": "Only for spin-stack/website: bring the Spinbox docs up to a spin release, with the pins moved, the reference regenerated, and the hand-written pages corrected against the source and that release's CLI, in one pull request to main",
-      "author": {
-        "name": "spin-stack"
-      },
-      "category": "productivity",
-      "source": "./plugins/website-docs-sync"
-    },
-    {
       "name": "once-and-only-once",
       "description": "Run a campaign over a whole repository: every contract read from the top down, each decision written once and each behavior tested once, the bugs found fixed and the slow paths made faster, every finding with its evidence in a tracker",
       "author": {
