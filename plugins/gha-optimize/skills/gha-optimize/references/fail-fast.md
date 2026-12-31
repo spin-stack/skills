@@ -64,12 +64,26 @@ A required aggregate job (`ci-ok`, `gate`, `summary`) with `if: always()` passes
     needs: [lint, test, build]
     if: always()
     runs-on: ubuntu-slim
+    timeout-minutes: 5
     steps:
-      - run: |
-          echo '${{ toJSON(needs) }}' | jq -e 'all(.[]; .result == "success")' >/dev/null
+      - run: jq -e 'all(.[]; .result == "success")' <<<"$NEEDS"
+        env:
+          NEEDS: ${{ toJSON(needs) }}
 ```
 
-`skipped` counts as not-success here, which is what a required check wants: a job that did not run must not unlock the merge. If a dependency is legitimately optional, name it in the expression rather than loosening the rule.
+- **`needs` goes through `env`, never into the script.** It holds every output of every job it needs, and an output made from a file name or a title is text that the author of a pull request chose. Written as `echo '${{ toJSON(needs) }}'`, a quote in that text ends the string and the rest runs as a command. actionlint does not report it, and zizmor only as information.
+- **`always()`, not `!cancelled()`.** GitHub counts a skipped required check as success, so a gate that is skipped with its run unlocks the merge.
+- `skipped` is not success in that expression: a job that did not run must not unlock the merge. When a job is skipped on purpose, accept the skip only where the change could not reach it, with the same output that skipped it:
+
+```yaml
+      - run: |
+          jq -e --arg go "$GO" 'all(to_entries[];
+            .value.result == "success"
+            or (.key == "test" and .value.result == "skipped" and $go == "false"))' <<<"$NEEDS"
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          GO: ${{ needs.changes.outputs.go }}
+```
 
 ## 6. Run only what the change can affect, without leaving required checks pending
 
