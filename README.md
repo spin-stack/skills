@@ -22,7 +22,7 @@ Two plugins only work inside a [spin-stack](https://github.com/spin-stack) check
 
 | Plugin | What it does |
 |---|---|
-| [versions-review](plugins/versions-review/skills/versions-review/SKILL.md) | Finds what every `versions.yaml` pins behind its upstream and turns it into one proposal, one PR per repository. |
+| [versions-review](plugins/versions-review/skills/versions-review/SKILL.md) | Finds what every `versions.yaml` of the organization pins behind its upstream, and what two repositories pin differently, asks once about one table, and opens one PR per repository. |
 | [website-docs-sync](plugins/website-docs-sync/skills/website-docs-sync/SKILL.md) | Brings the Spinbox documentation site up to a `spin` release. |
 
 ## Install
@@ -94,7 +94,8 @@ Most skills use the target repository's own tools. The extras:
   has no such hook, so there the skill's rule stands alone. To change the program
   (`cmd/capataz` and `internal/`, Go): `task capataz:test`, raise the version in its manifest, then
   `task capataz:sums` and commit the checksums.
-- **versions-review**, **website-docs-sync**: Go, `gh`, `git` and [Task](https://taskfile.dev).
+- **versions-review**, **website-docs-sync**: Go, `git`, `gh` logged in with read access to the
+  organization's repositories, and go-tools' [`task`](https://spin-stack.github.io/go-tools/start/).
 
 ## Layout
 
