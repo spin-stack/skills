@@ -51,6 +51,9 @@ func TestPreflight(t *testing.T) {
 		"deny": ["Bash(gh repo delete:*)", "Bash(rm:*)"]}}`)
 	w.write(filepath.Join(repo, ".claude", "settings.json"), `{"permissions": {"defaultMode": "plan"}}`)
 	w.write(filepath.Join(repo, ".claude", "settings.local.json"), `{"permissions": [`)
+	w.write(filepath.Join(w.home, ".codex", "config.toml"), "model = \"x\"\napproval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n\n"+
+		"[sandbox_workspace_write]\nnetwork_access = false\n\n[profiles.loose]\napproval_policy = \"never\"\n")
+	w.write(filepath.Join(repo, ".codex", "config.toml"), "model = \"y\"\n")
 
 	projects := filepath.Join(w.home, ".claude", "projects")
 	w.writeAt(time.Now().Add(-59*time.Minute), filepath.Join(projects, projectName(repo), "a.jsonl"), "")
@@ -95,10 +98,13 @@ func TestPreflight(t *testing.T) {
 		"logins":          "✓ Logged in to github.com account ana\n- Token scopes: 'repo'\narn:aws:iam::1:user/ana",
 		"machine": "disk free: 199G on /home\ndisk free: 31G on /my disk\n" +
 			"/scratch is memory: run export TMPDIR=$(scripts/capataz tmp), and set TMPDIR to that folder in the host's settings\ndocker containers running: 2",
-		"what the host allows without asking": filepath.Join(w.home, ".claude/settings.json") + ": mode default\n" +
+		"what the host allows without asking": "Claude Code " + filepath.Join(w.home, ".claude/settings.json") + ": mode default\n" +
 			"  allow Bash(gh pr merge:*)\n  allow Bash(git push:*)\n  deny Bash(gh repo delete:*)\n" +
-			filepath.Join(repo, ".claude/settings.json") + ": mode plan\n" +
-			filepath.Join(repo, ".claude/settings.local.json") + ": not read",
+			"Claude Code " + filepath.Join(repo, ".claude/settings.json") + ": mode plan\n" +
+			"Claude Code " + filepath.Join(repo, ".claude/settings.local.json") + ": not read\n" +
+			"Codex " + filepath.Join(w.home, ".codex/config.toml") + ": approval_policy on-request, sandbox_mode workspace-write, network_access false\n" +
+			"Codex " + filepath.Join(repo, ".codex/config.toml") + ": neither approval_policy nor sandbox_mode is set, so Codex's defaults hold\n" +
+			"these are files, not this session: a flag, a profile or a managed policy can say otherwise, and a refusal is the last word",
 		"repository": "## tree\nworktrees: 2, branches on origin: 2\nopen pull requests: 2\n" +
 			"  #12 ana 2026-05-06 " + strings.Repeat("ñ", 70) + "\n  #11 app/bot 2026-05-05 short\n" +
 			"newest runs on the base branch:\n  CI: success\n  Nightly: in_progress",

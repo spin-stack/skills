@@ -40,6 +40,8 @@ func newHeavyBench(t *testing.T) *heavyBench {
 	b.env.Sleep = func(_ context.Context, d time.Duration) error { b.slept += d; return nil }
 	b.env.Run = func(context.Context, string, ...string) ([]byte, error) { return nil, errors.New("no session") }
 	b.env.Stdin, b.env.Stdout, b.env.Stderr = nil, &b.stdout, &b.stderr
+	// Where this machine keeps /tmp is not what these tests are about: one test says it is memory.
+	b.env.OnMemory = func(string) bool { return false }
 	return b
 }
 

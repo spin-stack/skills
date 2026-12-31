@@ -66,7 +66,7 @@ func runPreflight(ctx context.Context, env *Env, args []string) error {
 		{"standing orders", p.orders},
 		{"logins", p.logins},
 		{"machine", p.machine},
-		{"what the host allows without asking (Claude Code)", p.host},
+		{"what the host allows without asking (as the settings files of Claude Code and Codex have it)", p.host},
 		{"repository", p.repository},
 		{"other sessions (Claude Code transcripts of this repository changed in the last hour)", p.sessions},
 	} {
@@ -182,8 +182,26 @@ var (
 	deniesLanding = regexp.MustCompile(`gh |git push`)
 )
 
+// The top-level keys of Codex's config.toml that decide what runs without asking, and the one of
+// its workspace sandbox that decides whether a push can reach the network.
+var (
+	codexKey     = regexp.MustCompile(`(?m)^(approval_policy|sandbox_mode)\s*=\s*(.+?)\s*$`)
+	codexNetwork = regexp.MustCompile(`(?m)^network_access\s*=\s*(true|false)`)
+)
+
+// host is what the settings files of each host say. It reads files, not the session: a flag, a
+// profile or a managed policy can change what this session is let do, and the output says so.
 func (p preflight) host(context.Context) {
-	found := false
+	found := p.claudeCode()
+	found = p.codex() || found
+	if !found {
+		p.say("no settings found: ask the user what this host lets you merge and push")
+		return
+	}
+	p.say("these are files, not this session: a flag, a profile or a managed policy can say otherwise, and a refusal is the last word")
+}
+
+func (p preflight) claudeCode() (found bool) {
 	for _, path := range []string{
 		filepath.Join(p.Getenv("HOME"), ".claude", "settings.json"),
 		filepath.Join(p.worktrees[0], ".claude", "settings.json"),
@@ -202,10 +220,10 @@ func (p preflight) host(context.Context) {
 		}
 		text, err := os.ReadFile(path)
 		if err != nil || json.Unmarshal(text, &settings) != nil {
-			p.say("%s: not read", path)
+			p.say("Claude Code %s: not read", path)
 			continue
 		}
-		p.say("%s: mode %s", path, cmp.Or(settings.Permissions.DefaultMode, "default"))
+		p.say("Claude Code %s: mode %s", path, cmp.Or(settings.Permissions.DefaultMode, "default"))
 		for _, rule := range settings.Permissions.Allow {
 			if allowsLanding.MatchString(rule) {
 				p.say("  allow %s", rule)
@@ -217,9 +235,39 @@ func (p preflight) host(context.Context) {
 			}
 		}
 	}
-	if !found {
-		p.say("no settings found: ask the user what this host lets you merge and push")
+	return found
+}
+
+func (p preflight) codex() (found bool) {
+	home := cmp.Or(p.Getenv("CODEX_HOME"), filepath.Join(p.Getenv("HOME"), ".codex"))
+	for _, path := range []string{
+		filepath.Join(home, "config.toml"),
+		filepath.Join(p.worktrees[0], ".codex", "config.toml"),
+	} {
+		if !isFile(path) {
+			continue
+		}
+		found = true
+		text, err := os.ReadFile(path)
+		if err != nil {
+			p.say("Codex %s: not read", path)
+			continue
+		}
+		// The keys before the first table are the top level; a profile's are not this session's.
+		top, _, _ := strings.Cut("\n"+string(text), "\n[")
+		var said []string
+		for _, m := range codexKey.FindAllStringSubmatch(top, -1) {
+			said = append(said, m[1]+" "+strings.Trim(m[2], `"'`))
+		}
+		if m := codexNetwork.FindStringSubmatch(string(text)); m != nil {
+			said = append(said, "network_access "+m[1])
+		}
+		if said == nil {
+			said = []string{"neither approval_policy nor sandbox_mode is set, so Codex's defaults hold"}
+		}
+		p.say("Codex %s: %s", path, strings.Join(said, ", "))
 	}
+	return found
 }
 
 func (p preflight) repository(ctx context.Context) {
