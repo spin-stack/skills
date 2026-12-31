@@ -1,138 +1,79 @@
 # The council
 
-Three read-only reviewers judge the same images with the same rubric, without seeing each other.
-This file is what each one is given, how to call each host, and how the answers are recorded.
+Two or more reviewers compare the baseline and the candidate from the pictures alone. The agent
+that wrote the candidate does not draw the sides, file the answers or apply the rule. The script does.
 
-## Preparing a round
-
-1. Build `ui-hill-climb/rounds/NN/council/` with copies of the images the reviewers will see,
-   renamed to opaque ids (`s01-a.png`, `s01-b.png`, …). Keep the mapping in
-   `ui-hill-climb/rounds/NN/council-key.json`, which reviewers never get.
-2. For each screen, a pair: the baseline (round 00) and the candidate, sides chosen at random per
-   screen and per reviewer.
-3. A control: round 00's images of 3–4 screens, under fresh ids, to be scored absolutely. Their
-   true change is zero.
-4. The reference images, named by product (`ref-<product>-<screen>.png`). References are not
-   blind: they are the bar.
-
-Images per reviewer call: keep under ~20. With a large screen set, split the screens into batches
-and send every batch to every reviewer.
-
-## Rubric
-
-Each category 1–10, where 10 is the best reference product in the set, not perfection:
-
-1. `hierarchy` — what matters most is seen first, on every screen.
-2. `typography` — scale, weights, line length, legibility of data and identifiers.
-3. `spacing` — a consistent scale, alignment to a grid, no orphaned gaps.
-4. `color` — semantic roles, contrast, restraint; status colors mean one thing.
-5. `consistency` — the same thing looks and behaves the same everywhere.
-6. `density` — information per screen fit for the audience; neither cramped nor padded.
-7. `usability` — navigation, discoverability, affordances, state feedback.
-8. `polish` — edges, states, icons, details a careful team would fix.
-9. `responsive` — narrow and mobile layouts are designed, not merely squeezed.
-10. `identity` — feels purpose-built for this product and audience, not a generic template.
-
-## Reviewer prompt
-
-Send the same text to every reviewer, filling the bracketed parts:
+## A round
 
 ```
-You are reviewing the UI of a real product. You cannot and must not modify any file.
-
-Product: [one paragraph: what it is, who uses it, the top workflows]
-Direction constraints: [the product direction file, if any]
-
-Attached:
-- Reference products in the same category (ref-*.png): the bar for a 10.
-- Pairs of the same screen in two versions (sNN-a.png, sNN-b.png), in no particular order.
-- Single screens (cNN.png) to score on their own.
-
-Tasks:
-1. For each pair, say which version is better for this product and audience, or "tie", and the
-   single most important reason.
-2. For the version you preferred overall, and for each cNN set, score each rubric category 1-10.
-   [rubric]
-3. List concrete findings: screen id, location on the screen, the problem, and the fix. Prefer
-   structural problems over cosmetic ones. No generic advice.
-
-Judge only what is visible. Do not assume either version is newer. Answer with JSON matching the
-attached schema and nothing else.
+node <skill>/scripts/council.mjs prepare --round 3 --baseline ui-hill-climb/rounds/00 \
+  --candidate ui-hill-climb/rounds/03 --reviewers opus,gpt,gemini \
+  --context ui-hill-climb/context.md --references ui-hill-climb/references
+# call the reviewers, see below
+node <skill>/scripts/council.mjs record --round 3 --candidate ui-hill-climb/rounds/03 --ledger ui-hill-climb/ledger.jsonl
+node <skill>/scripts/council.mjs verdict --ledger ui-hill-climb/ledger.jsonl --findings
 ```
 
-Do not include: previous scores, other reviewers' answers, which version is new, the target score,
-or the lead agent's opinion. Each of these anchors the reviewer.
+**Choose the pairs.** A pair is one screen at one size in one theme. All of them is often too many:
+take each screen once, the main ones on a phone too, and a few in the other theme, with `--only`.
+Choose before you see an answer, and keep the choice from round to round.
 
-## Invoking reviewers
+**Choose the reviewers.** Three, of different model families if the user allowed it, otherwise
+different models of one. None is the session that wrote the code. Name each one by its model.
 
-Use whichever of these the host has; prefer different model families.
+**Never tell a reviewer** which version is new, what changed, another reviewer's answer or an earlier
+score. `prompt.md` is all it gets. If you open the key (`council-3.json`), do it after `record`.
 
-The structured answer is `review.schema.json` without its `$schema` line: Claude's and
-Antigravity's `--json-schema` refuse the draft 2020-12 meta-schema reference. Write it once:
+If `record` refuses an answer, call that folder again. If a reviewer fails twice, leave it out with
+`--drop` and say so in the report.
 
-```
-grep -v '"\$schema"' "$SKILL_DIR"/references/review.schema.json > ui-hill-climb/review.schema.json
-SCHEMA=$(realpath ui-hill-climb/review.schema.json)
-```
+## The rule
 
-**Codex CLI** (read-only sandbox, images attached, structured output). The prompt goes on stdin:
-`-i` takes every argument after it, and a prompt given as the last argument is read as one more
-image.
+Each reviewer judges every pair twice, and the second time the two versions have changed places. A
+verdict counts when both answers are the same. The others are unsettled: they are that reviewer's
+noise, measured in this round and on these pictures.
 
-```
-codex exec -s read-only --skip-git-repo-check --ephemeral \
-  --output-schema "$SCHEMA" \
-  -o ui-hill-climb/rounds/NN/review-codex.json \
-  -i council/s01-a.png -i council/s01-b.png ... \
-  < ui-hill-climb/rounds/NN/prompt.md
-```
+- A reviewer prefers the candidate when its wins are more than its losses and its unsettled pairs
+  together.
+- The candidate wins the round when more than half of the reviewers prefer it, at least two do, and
+  no pair is lost for more than half of them.
 
-**Claude Code CLI** (no write tools, structured output in the result's `structured_output`). Run it
-from the council directory, so the images are files it may read:
+A reviewer that guesses between a and b passes 3.8% of the time with 6 pairs and 1.4% with 12. One
+that always says "a" never passes.
 
-```
-cd ui-hill-climb/rounds/NN/council && claude -p --model sonnet --tools Read \
-  --permission-mode default --json-schema "$(cat "$SCHEMA")" --output-format json \
-  "$(cat ../prompt.md)
-Images: read every one of these files in the current directory: $(ls | tr '\n' ' ')" \
-  < /dev/null > ../review-claude.json
-```
+The scores say where to work next. Each is the mean of the two passes, and a change that is not
+larger than the distance between them is printed as noise. No score accepts or refuses a round.
 
-**Antigravity CLI** (`agy`), for a Gemini model: plan mode and the sandbox, so it edits nothing,
-and headless mode denies any command it tries (`denied_actions` in the answer), which is what a
-reviewer should get. Name the model (`agy models` lists them) and tell it to look at the images with
-its file viewer: asked to read a file without that, it reaches for a command, is denied, and
-answers nothing. The answer is in `structured_output`.
+## Calling the reviewers
+
+`prepare` prints the folder of the calls. Give it to these as `CALLS`. They run all the calls of one
+reviewer at once, and each writes its `answer.json`. The flags were checked on 2026-12-30 against
+Claude Code 2.1.358 (`--help`), Codex 0.180.0 (its source) and Antigravity's reference.
+
+**Claude Code.** `--restricted` keeps it inside its folder, and `--safe-mode` keeps out the
+instructions of the user and of the project, which may say what you are doing.
 
 ```
-cd ui-hill-climb/rounds/NN/council && agy -p "$(cat ../prompt.md)
-Images: look at each of these files with your file viewing tool, and run no command:
-$(for f in *.png; do printf '%s ' "$(pwd)/$f"; done)" \
-  --model gemini-3.8-flash-high --mode plan --sandbox \
-  --output-format json --json-schema "$SCHEMA" < /dev/null > ../review-gemini.json
+for d in "$CALLS"/opus-*/; do (cd "$d" && claude -p --model opus --restricted --safe-mode --tools Read \
+  --output-format json --json-schema "$(cat schema.json)" "$(cat prompt.md)" </dev/null >answer.json) & done; wait
 ```
 
-**A subagent of the current host**, with only read access and a different model than the lead
-when the host allows choosing one. Give it the prompt and the image paths; take its JSON back.
-
-Each of these writes its own answer: un-blind and record from `structured_output` where the answer
-has one (Claude, Antigravity), else the file itself (Codex).
-
-Run reviewers in parallel; none sees another's output. If a reviewer's answer does not parse
-against the schema, retry it once with the parse error, then drop it for the round and say so.
-
-## Recording
-
-After un-blinding with `council-key.json`, append one line per reviewer to
-`ui-hill-climb/ledger.jsonl`, matching [review.schema.json](review.schema.json) plus:
+**Codex.** `-i` takes every argument after it, so the prompt goes in by stdin.
 
 ```
-{"round": 3, "reviewer": "codex/gpt-5.5", "kind": "full",
- "scores": {...candidate...}, "control": {...round 00 images, rescored...},
- "pairs": [{"screen": "runs-table", "winner": "candidate|baseline|tie", "reason": "..."}],
- "findings": [...]}
+for d in "$CALLS"/gpt-*/; do (cd "$d" && codex exec -s read-only --skip-git-repo-check --ephemeral \
+  --output-schema schema.json -o answer.json -i *.png <prompt.md) & done; wait
 ```
 
-`kind` is `full` for a council round and `single` for a one-reviewer round. Round 0's two baseline
-passes are rounds `0` with `scores` being the baseline's; the second pass's `control` equals its
-`scores` and gives the first noise measure.
+**Antigravity**, for Gemini. `agy models` lists the models. It may try a command to open an image and
+be refused, so tell it to use its file viewer.
+
+```
+for d in "$CALLS"/gemini-*/; do (cd "$d" && agy -p "$(cat prompt.md)
+Open the images with your file viewer and run no command." --model <model> --mode plan --sandbox \
+  --output-format json --json-schema schema.json </dev/null >answer.json) & done; wait
+```
+
+**An agent of this host**, when there is no other way: a new one for each folder, with read access
+only. Its whole brief is the path of the folder and "do what `prompt.md` says". Write its JSON to
+`answer.json` as it came.

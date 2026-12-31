@@ -1,50 +1,49 @@
 #!/usr/bin/env node
-// Captures the screen set of a running web app and measures the defects a screenshot cannot argue
-// about: horizontal overflow, clipped elements, text overflowing its box, console errors, and
-// (with --axe) accessibility violations.
+// Captures the screen set of a running web app and measures the defects that need no opinion:
+// horizontal overflow, clipped elements, text out of its box, console errors, and with --axe the
+// accessibility violations. defects.mjs compares two captures.
 //
-// Run from the target repository, so Playwright resolves from its node_modules:
+// Run it from the target repository, whose node_modules has Playwright:
 //   node capture.mjs --base-url http://localhost:3000 --screens ui-hill-climb/screens.json \
-//     --out ui-hill-climb/rounds/03 [--axe] [--only id,id]
+//     --out ui-hill-climb/rounds/03 [--axe] [--only runs-table,settings]
 //
 // screens.json:
 // {
-//   "viewports": {"desktop": [1440, 900], "narrow": [1024, 768], "mobile": [390, 844]},
-//   "themes": ["light", "dark"],                  // emulated prefers-color-scheme
+//   "viewports": {"desktop": [1440, 900], "mobile": [390, 844]},
+//   "themes": ["light", "dark"],                  // prefers-color-scheme
+//   "init": "localStorage.setItem('theme', '{theme}')",  // optional: JS that runs before the page's
+//                                                 // own, for a theme that is a stored setting
+//   "time": "2026-01-15T10:00:00Z",               // optional: the time the page reads, fixed
 //   "storageState": "ui-hill-climb/auth.json",    // optional: a logged-in session
 //   "screens": [
 //     {"id": "runs-table", "path": "/runs", "viewports": ["desktop", "mobile"],
 //      "steps": [{"click": "text=Filters"}, {"fill": ["#q", "failed"]}, {"press": "Enter"},
-//                {"waitFor": "[data-row]"}, {"wait": 300}],
-//      "fullPage": true}
+//                {"waitFor": "[data-row]"}, {"wait": 300}]},
+//     {"id": "runs-loading", "path": "/runs", "hold": "**/api/runs*"},
+//     {"id": "live-log", "path": "/runs/7/log", "waitUntil": "load", "fullPage": false}
 //   ]
 // }
-// Steps: click, fill [selector, value], press, hover, waitFor (selector), wait (ms), eval (JS).
-// A screen without "viewports"/"themes" gets every one defined at the top.
+// steps      click, fill [selector, value], press, hover, waitFor (selector), wait (ms), eval (JS).
+// hold       requests that match never get an answer: how to capture a loading state.
+// waitUntil  "networkidle" unless said. A page that polls or keeps a stream open needs "load".
+// A screen with no "viewports" or "themes" gets all of them.
 //
-// Writes <out>/<id>.<viewport>.<theme>.png and <out>/report.json. Exit 1 when any shot failed to
-// render; defects are data in the report, not a failure.
+// Writes <out>/<id>.<viewport>.<theme>.png and <out>/report.json. A folder holds one capture of one
+// state of the code, so one that already has a report is refused. Exit 1 when a shot failed.
 
 import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseArgs } from 'node:util';
+import { die, options } from './captures.mjs';
 
-const { values: args } = parseArgs({
-  options: {
-    'base-url': { type: 'string' },
-    screens: { type: 'string' },
-    out: { type: 'string' },
-    axe: { type: 'boolean', default: false },
-    only: { type: 'string' },
-  },
-});
-for (const k of ['base-url', 'screens', 'out']) {
-  if (!args[k]) {
-    console.error(`missing --${k}`);
-    process.exit(2);
-  }
-}
+const text = { type: 'string' };
+const args = options(
+  import.meta.filename,
+  { 'base-url': text, screens: text, out: text, axe: { type: 'boolean', default: false }, only: text },
+  ['base-url', 'screens', 'out'],
+);
+if (existsSync(path.join(args.out, 'report.json'))) die(`${args.out} already holds a capture: give --out a new folder`);
 
 const require = createRequire(path.join(process.cwd(), 'noop.js'));
 function load(names) {
@@ -56,15 +55,13 @@ function load(names) {
   return null;
 }
 const pw = load(['playwright', '@playwright/test']);
-if (!pw) {
-  console.error('Playwright not found from the current directory: install it in the target repo (npm i -D playwright && npx playwright install chromium).');
-  process.exit(2);
-}
+if (!pw) die('Playwright not found from the current directory: install it in the target repository (npm i -D playwright && npx playwright install chromium)');
 const AxeBuilder = args.axe ? load(['@axe-core/playwright'])?.default : null;
-if (args.axe && !AxeBuilder) console.error('--axe: @axe-core/playwright not found, skipping accessibility checks');
+if (args.axe && !AxeBuilder) die('--axe: @axe-core/playwright not found: install it in the target repository (npm i -D @axe-core/playwright)');
 
 const cfg = JSON.parse(await readFile(args.screens, 'utf8'));
 const only = args.only ? new Set(args.only.split(',')) : null;
+for (const id of only ?? []) if (!cfg.screens.some((s) => s.id === id)) die(`--only ${id}: no such screen in ${args.screens}`);
 await mkdir(args.out, { recursive: true });
 
 // Runs in the page: what overflows the viewport, its container, or its own box.
@@ -80,7 +77,8 @@ function measure() {
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') continue;
     const r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) continue;
+    // One pixel is how text for screen readers only is hidden. It is clipped on purpose.
+    if (r.width <= 1 || r.height <= 1) continue;
     if (r.right > vw + 1 && cs.position !== 'fixed') {
       // Inside a horizontally scrollable ancestor is intended (wide tables).
       let p = el.parentElement, scrolls = false;
@@ -116,7 +114,7 @@ async function runStep(page, step) {
 }
 
 const browser = await pw.chromium.launch();
-const report = { baseUrl: args['base-url'], capturedAt: new Date().toISOString(), shots: [] };
+const report = { baseUrl: args['base-url'], capturedAt: new Date().toISOString(), axe: args.axe, shots: [] };
 let failed = 0;
 
 for (const screen of cfg.screens) {
@@ -132,11 +130,14 @@ for (const screen of cfg.screens) {
         reducedMotion: 'reduce',
         storageState: cfg.storageState,
       });
+      if (cfg.init) await ctx.addInitScript(cfg.init.replaceAll('{theme}', theme));
       const page = await ctx.newPage();
+      if (cfg.time) await page.clock.setFixedTime(new Date(cfg.time));
+      if (screen.hold) await page.route(screen.hold, () => {});
       page.on('console', (m) => m.type() === 'error' && shot.consoleErrors.push(m.text().slice(0, 200)));
       page.on('pageerror', (e) => shot.consoleErrors.push(String(e).slice(0, 200)));
       try {
-        await page.goto(new URL(screen.path, args['base-url']).href, { waitUntil: 'networkidle' });
+        await page.goto(new URL(screen.path, args['base-url']).href, { waitUntil: screen.waitUntil ?? (screen.hold ? 'load' : 'networkidle') });
         for (const step of screen.steps ?? []) await runStep(page, step);
         await page.evaluate(() => document.fonts.ready);
         Object.assign(shot, await page.evaluate(measure));

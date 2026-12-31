@@ -1,89 +1,66 @@
 #!/usr/bin/env node
-// Builds the before/after page a PR carries: every shot two captures share, side by side, grouped
-// by screen, with each reviewer's pairwise verdict on it from the ledger. A reader of the PR sees
-// the change as pictures, and can open one at full size and flip it between the two versions in
-// place, which shows a change as movement where two images beside each other hide it.
+// The before/after page: every shot of two captures side by side, grouped by screen, with each
+// reviewer's verdict on it. A shot opens at full size and flips between the two versions in place.
 //
 //   node compare.mjs --before ui-hill-climb/rounds/00 --after ui-hill-climb/rounds/07 \
-//     --out ui-hill-climb/compare [--ledger ui-hill-climb/ledger.jsonl --round 7] \
-//     [--title "Checkout, before and after"] [--note "..."] [--screens runs-table,settings]
+//     --out ui-hill-climb/page [--ledger ui-hill-climb/ledger.jsonl --round 7] \
+//     [--title "Checkout, before and after"] [--note "..."] [--only runs-table,settings]
 //
-// Both directories are capture.mjs output (<screen>.<viewport>.<theme>.png). Every shot both have
-// is shown - the screen set's unchanged screens are the evidence nothing regressed - unless
-// --screens names the screens to keep. Bytes are no test of a change: a timestamp or live data
-// differs on every capture. Writes <out>/index.html, <out>/data.json, <out>/{before,after}/*.png
-// and <out>/files.json - a static page with no dependency, to publish as a whole (the Artifact
-// tool's `files`, or any static host).
+// Both folders are capture.mjs output. A shot that only one of them has, or that failed in one, is
+// an error, and no page is written. --only names the screens or shots to show. A screen that did
+// not change is shown too: it is the evidence that nothing regressed.
+//
+// Writes <out>/index.html with its images in <out>/before and <out>/after. It opens from the disk,
+// needs no network, and can be published as a folder.
 import fs from 'node:fs'
 import path from 'node:path'
-import { parseArgs } from 'node:util'
+import { die, options, readCapture, sharedShots } from './captures.mjs'
 
-const { values: a } = parseArgs({
-  options: {
-    before: { type: 'string' },
-    after: { type: 'string' },
-    out: { type: 'string' },
-    ledger: { type: 'string' },
-    round: { type: 'string' },
-    title: { type: 'string', default: 'Before and after' },
-    note: { type: 'string', default: '' },
-    screens: { type: 'string' },
-  },
-})
-for (const k of ['before', 'after', 'out']) {
-  if (!a[k]) {
-    console.error(`--${k} is required`)
-    process.exit(2)
-  }
-}
+const text = { type: 'string' }
+const a = options(
+  import.meta.filename,
+  { before: text, after: text, out: text, ledger: text, round: text, title: { ...text, default: 'Before and after' }, note: { ...text, default: '' }, only: text },
+  ['before', 'after', 'out'],
+)
+if (!a.ledger !== !a.round) die('--ledger and --round go together')
 
-const only = a.screens ? new Set(a.screens.split(',').map((s) => s.trim())) : null
 // A PNG's width and height are the IHDR chunk's first two words.
 const dims = (f) => {
   const b = fs.readFileSync(f)
   return [b.readUInt32BE(16), b.readUInt32BE(20)]
 }
 
-const shots = fs
-  .readdirSync(a.after)
-  .filter((f) => f.endsWith('.png') && fs.existsSync(path.join(a.before, f)))
-  .map((f) => f.slice(0, -4))
-  .filter((s) => !only || only.has(s.split('.')[0]))
-  .sort()
-if (shots.length === 0) {
-  console.error('the two captures share no shot (of the screens asked for): nothing to compare')
-  process.exit(1)
-}
+const shots = sharedShots(readCapture(a.before), readCapture(a.after), a.only)
 
-// Verdicts from the ledger's pairs for the round, keyed by what the pair named: a whole shot
-// (screen.viewport.theme) or a screen, which then stands for each of its shots.
+// The verdicts of the round, by shot. They are shown only beside the two captures they judged.
 const verdicts = {}
-let summary = []
-if (a.ledger && a.round !== undefined) {
-  const round = Number(a.round)
+const summary = []
+if (a.ledger) {
   const lines = fs
     .readFileSync(a.ledger, 'utf8')
     .split('\n')
     .filter(Boolean)
     .map((l) => JSON.parse(l))
-    .filter((r) => r.round === round && Array.isArray(r.pairs) && r.pairs.length > 0)
+    .filter((r) => r.round === Number(a.round))
+  if (!lines.length) die(`${a.ledger} has no round ${a.round}`)
+  const from = path.dirname(path.resolve(a.ledger))
   for (const r of lines) {
-    const wins = { candidate: 0, baseline: 0, tie: 0 }
-    for (const p of r.pairs) {
-      ;(verdicts[p.screen] ??= []).push({ who: r.reviewer, winner: p.winner, reason: p.reason ?? '' })
-      wins[p.winner] = (wins[p.winner] ?? 0) + 1
+    for (const [side, version] of [['before', 'baseline'], ['after', 'candidate']]) {
+      if (path.resolve(from, r[version]) !== path.resolve(a[side])) die(`round ${a.round} judged ${r[version]} as its ${version}, not ${a[side]}`)
     }
-    summary.push(`${r.reviewer} ${wins.candidate}-${wins.baseline}${wins.tie ? `, ${wins.tie} tied` : ''}`)
+    const n = { candidate: 0, baseline: 0, unsettled: 0, tie: 0 }
+    for (const p of r.pairs) {
+      ;(verdicts[p.screen] ??= []).push({ who: r.reviewer, winner: p.winner, reason: p.reason })
+      n[p.winner]++
+    }
+    summary.push(`${r.reviewer} ${n.candidate} to ${n.baseline}, ${n.unsettled} unsettled, ${n.tie} tied`)
   }
 }
 
-fs.mkdirSync(path.join(a.out, 'before'), { recursive: true })
-fs.mkdirSync(path.join(a.out, 'after'), { recursive: true })
+for (const side of ['before', 'after']) fs.mkdirSync(path.join(a.out, side), { recursive: true })
 const data = { title: a.title, note: a.note, summary, screens: {}, verdicts }
 for (const s of shots) {
-  for (const w of ['before', 'after']) {
-    fs.copyFileSync(path.join(a[w], `${s}.png`), path.join(a.out, w, `${s}.png`))
-  }
+  for (const side of ['before', 'after']) fs.copyFileSync(path.join(a[side], `${s}.png`), path.join(a.out, side, `${s}.png`))
   const [screen, viewport, theme] = s.split('.')
   ;(data.screens[screen] ??= []).push({
     shot: s,
@@ -93,24 +70,19 @@ for (const s of shots) {
     after: dims(path.join(a.after, `${s}.png`)),
   })
 }
-fs.writeFileSync(path.join(a.out, 'data.json'), JSON.stringify(data))
 
 const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-fs.writeFileSync(
-  path.join(a.out, 'index.html'),
-  page().replace('{{TITLE}}', esc(a.title)).replaceAll('{{H1}}', esc(a.title)),
-)
-const files = Object.fromEntries(
-  ['index.html', 'data.json', ...shots.flatMap((s) => [`before/${s}.png`, `after/${s}.png`])].map((f) => [f, f]),
-)
-fs.writeFileSync(path.join(a.out, 'files.json'), JSON.stringify(files, null, 1))
-console.log(`${shots.length} shots across ${Object.keys(data.screens).length} screens -> ${a.out}/index.html`)
-console.log(`publish ${a.out}/index.html with ${a.out}/files.json (minus index.html) as its files`)
+// Functions, not strings: a "$&" in a title is not a pattern. No "<" in the data, so no "</script>".
+const fill = { TITLE: esc(a.title), DATA: JSON.stringify(data).replaceAll('<', '\\u003c') }
+fs.writeFileSync(path.join(a.out, 'index.html'), page().replace(/\{\{(TITLE|DATA)\}\}/g, (_, k) => fill[k]))
+console.log(`${shots.length} shots of ${Object.keys(data.screens).length} screens: ${path.join(a.out, 'index.html')}`)
 
 // The page: tokens for both themes, a sticky bar to jump between screens and pick a theme, and a
 // full-size viewer that flips one shot between versions.
 function page() {
-  return `<meta charset="utf-8">
+  return `<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{TITLE}}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -195,7 +167,7 @@ figcaption { font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weig
 @media (max-width: 720px) { .viewer .stage img { max-width: 100%; } }
 </style>
 <div class="wrap">
-  <header><h1>{{H1}}</h1><p class="note" id="note"></p><p class="figures" id="figures"></p></header>
+  <header><h1>{{TITLE}}</h1><p class="note" id="note"></p><p class="figures" id="figures"></p></header>
   <div class="bar">
     <nav id="nav" aria-label="Screens"></nav>
     <div class="seg" role="group" aria-label="Theme of the screenshots" id="themes"></div>
@@ -214,8 +186,10 @@ figcaption { font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weig
   </div>
   <div class="stage" id="v-stage"><img id="v-img" alt=""></div>
 </div>
+<script type="application/json" id="data">{{DATA}}</script>
 <script>
-let data, theme
+const data = JSON.parse(document.getElementById("data").textContent)
+let theme
 const el = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag)
   for (const [k, v] of Object.entries(attrs)) k === "text" ? (n.textContent = v) : k === "class" ? (n.className = v) : n.setAttribute(k, v)
@@ -227,9 +201,10 @@ function verdictList(key) {
   if (!vs) return null
   const ul = el("ul", { class: "verdicts", "aria-label": "Reviewers' verdicts" })
   for (const v of vs) {
-    const word = v.winner === "candidate" ? "after" : v.winner === "baseline" ? "before" : "tie"
+    const word = { candidate: "after", baseline: "before" }[v.winner] ?? "tie"
+    const says = { candidate: "prefers after", baseline: "prefers before", unsettled: "changed its answer when the sides were swapped" }[v.winner] ?? "tie"
     ul.append(el("li", {}, el("details", {},
-      el("summary", {}, el("span", { class: "mark " + word, "aria-hidden": "true" }), v.who + ": " + (word === "tie" ? "tie" : "prefers " + word)),
+      el("summary", {}, el("span", { class: "mark " + word, "aria-hidden": "true" }), v.who + ": " + says),
       v.reason ? el("p", { text: v.reason }) : null)))
   }
   return ul
@@ -245,10 +220,8 @@ function render() {
   main.replaceChildren()
   for (const [screen, list] of Object.entries(data.screens)) {
     const sec = el("section", { id: screen }, el("h2", { text: screen }))
-    const general = verdictList(screen)
-    if (general) sec.append(general)
     const mine = list.filter((s) => !theme || s.theme === theme)
-    if (mine.length === 0) sec.append(el("p", { class: "empty", text: "Nothing changed here in this theme." }))
+    if (mine.length === 0) sec.append(el("p", { class: "empty", text: "Not captured in this theme." }))
     for (const s of mine) {
       const narrow = s.after[0] < 700
       sec.append(el("div", { class: "variant" },
@@ -296,25 +269,20 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeViewer()
   else if (e.key === " " || e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); show(cur.which === "after" ? "before" : "after") }
 })
-fetch("data.json").then((r) => r.json()).then((d) => {
-  data = d
-  document.getElementById("note").textContent = d.note
-  document.getElementById("figures").textContent = d.summary.length ? "Pairwise, after vs before: " + d.summary.join(" · ") : ""
-  const nav = document.getElementById("nav")
-  for (const s of Object.keys(d.screens)) nav.append(el("a", { href: "#" + s, text: s }))
-  const themes = [...new Set(Object.values(d.screens).flat().map((s) => s.theme))].sort()
-  const seg = document.getElementById("themes")
-  for (const t of themes) {
-    const b = el("button", { type: "button", "aria-pressed": "false", text: t })
-    b.dataset.theme = t
-    b.addEventListener("click", () => setTheme(t))
-    seg.append(b)
-  }
-  if (themes.length < 2) seg.hidden = true
-  setTheme(themes.includes("light") ? "light" : themes[0])
-}).catch(() => {
-  document.getElementById("screens").replaceChildren(el("p", { class: "empty", text: "The list of screenshots did not load. Reload the page." }))
-})
+document.getElementById("note").textContent = data.note
+document.getElementById("figures").textContent = data.summary.length ? "Pairs, after to before: " + data.summary.join(" · ") : ""
+const nav = document.getElementById("nav")
+for (const s of Object.keys(data.screens)) nav.append(el("a", { href: "#" + s, text: s }))
+const themes = [...new Set(Object.values(data.screens).flat().map((s) => s.theme))].sort()
+const seg = document.getElementById("themes")
+for (const t of themes) {
+  const b = el("button", { type: "button", "aria-pressed": "false", text: t })
+  b.dataset.theme = t
+  b.addEventListener("click", () => setTheme(t))
+  seg.append(b)
+}
+if (themes.length < 2) seg.hidden = true
+setTheme(themes.includes("light") ? "light" : themes[0])
 </script>
 `
 }
