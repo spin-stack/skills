@@ -126,6 +126,10 @@ Before starting the first one, read `references/delegation.md`. In short: the fi
 brief is `Read <absolute path>/worker.md before anything else.`, the second names the playbook if
 the task has one, and you read the diff of whatever comes back.
 
+In Claude Code, set `subagent_type` on every agent you start: `capataz:reviewer` for an independent
+review, `capataz:worker` for the rest. They show under those names, and each is told to read its
+rules even when a brief forgets that line. On a host without them, use its default type.
+
 ## Shape and review
 
 - A change that crosses a module boundary or adds a type others use: `references/design.md` first.
