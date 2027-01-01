@@ -1,7 +1,7 @@
 # Independent review
 
 The reviewer never wrote the code and does not get your conclusion. Give it the scope (exact
-commits), what the change is meant to do, and this brief:
+commits), what the change is meant to do, the author's table of cases if there is one, and this brief:
 
 > Break this change. Prove each finding with a run: a failing test, a script, or output that shows
 > the wrong result. Where a run is not possible, quote the code on both sides and say it was read,
@@ -11,6 +11,12 @@ commits), what the change is meant to do, and this brief:
 
 Add the points that fit:
 
+- State that several processes or stores hold: start from the author's table of cases (`worker.md`).
+  Look first for the column and the row that are missing, then for a row whose test does not reach its
+  case. With no table, write it yourself and say so. Go through all of it in the first review: what
+  the second one finds there costs a whole round.
+- A mend: every path to the data of the finding, not only the one in the finding, and what the mend
+  itself adds.
 - Every path to the same data keeps the same check. Look for the one that lost it.
 - A large deletion: conditions whose surviving side is the wrong one, tests deleted whose behavior
   still exists, code that only the deleted code used.
@@ -31,6 +37,9 @@ Shipping beats one more round.
 - **A small finding or a missing test on the lines the change touches** is fixed in the same change,
   in one round, with no new review of the whole.
 - **The rest** is one issue, if it is a fault that was there before and no issue has it yet.
+- **A mend that needs a new mechanism** (a job, a stored field, a step between two stores) for a fault
+  that main has too goes in a change of its own, and this one lands without it. If the title or the
+  body promised it, correct them.
 - After the first whole review, review only the fixes of what blocked, each time one blocks. That
   needs nobody's word. A second review of the whole change does.
 

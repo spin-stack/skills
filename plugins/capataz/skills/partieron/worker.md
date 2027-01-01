@@ -30,21 +30,30 @@ landing, go only if you may push.
 2. **Find the first wrong decision, not the place it showed.** Ask whether the state that broke is
    allowed. If it is, handle it there. If it should not exist, find what made it. A guard, a retry,
    a swallowed error or a clamp usually hides a bug. Then look for the same fault elsewhere.
-3. **Make the smallest change that does it.** Delete dead code first. Check input where it enters
+3. **Where several processes or stores hold the same state, list the cases before the code.** One
+   table: a column for each thing that varies (who is there, away or gone for good; what each store
+   says; whose it is; the version that wrote it; where a step can stop halfway), a row for each
+   combination that can behave differently, and what must happen in it. Beside each row, the test that
+   holds it, or why it cannot occur. Take the columns from the code and the schema, not from the case
+   in your brief. Hand it over with your report, in a file if it is long. Other changes need none.
+4. **Mend the kind, not the case.** When a bug or a review shows a case that is wrong, list every path
+   that reads or writes that same data, with `file:line`, and put the rule in the one place they all
+   pass. If there is no such place, say so and cover each path.
+5. **Make the smallest change that does it.** Delete dead code first. Check input where it enters
    the system and trust it inside. Take back every edit that only "might help".
-4. **One unit at a time.** Change, run its check, commit, go on. For a bug, the failing test is its
+6. **One unit at a time.** Change, run its check, commit, go on. For a bug, the failing test is its
    own commit before the fix.
-5. **Test what a caller can see.** Imagine breaking the behavior: the test must fail. Imagine
+7. **Test what a caller can see.** Imagine breaking the behavior: the test must fail. Imagine
    rewriting the internals: it must pass. If a test already fails on that break, extend it and add
    none. If the test needs an export, a flag or a hook that only tests use, test at the real boundary. The expected value comes from the requirement, never from
    the code under test. Do not loosen a test to make it pass.
-6. **Two failed fixes mean a wrong assumption.** Write down the sentence both relied on and test it
+8. **Two failed fixes mean a wrong assumption.** Write down the sentence both relied on and test it
    before a third.
-7. **One fact, one place.** Do not write a version, a list, a default or a rule a second time: read
+9. **One fact, one place.** Do not write a version, a list, a default or a rule a second time: read
    it from where it lives or point to it. If you find two copies, delete one in this change.
-8. **A tool says what it could not do.** A script or a check you write reports what it could not
+10. **A tool says what it could not do.** A script or a check you write reports what it could not
    read as unread and fails. It never leaves that out, and never prints a number it did not measure.
-9. **Read your diff before the last commit.** Remove narration, needless checks, casts that silence
+11. **Read your diff before the last commit.** Remove narration, needless checks, casts that silence
    the compiler, and anything unlike the code around it. A comment stays only if the code cannot say
    it: rename or reshape first. Never delete one that a tool reads, such as `nolint` or a build tag.
 
