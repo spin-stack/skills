@@ -46,6 +46,15 @@ for plugin in $(jq -r '.plugins[].name' "$market"); do
     awk 'NR == 1 { ok = ($0 == "---") } NR > 1 && NR < 20 && $0 == "---" { end = 1 } END { exit !(ok && end) }' "$skill"
     front_matter "$skill"
   done
+  # An agent is named as its file, and the files of the plugin it sends its reader to exist.
+  for agent in "$dir"/agents/*.md; do
+    [ -e "$agent" ] || continue
+    grep -qx "name: $(basename "$agent" .md)" "$agent"
+    front_matter "$agent"
+    while IFS= read -r path; do
+      test -f "$dir/$path" || { echo "$agent: no such file: $path" >&2; exit 1; }
+    done < <(sed -nE 's/.*\$\{CLAUDE_PLUGIN_ROOT\}\/([^`]+)`.*/\1/p' "$agent")
+  done
 done
 
 # Every script parses, whichever plugin it belongs to.

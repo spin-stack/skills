@@ -108,6 +108,7 @@ plugins/<plugin>/
     SKILL.md                        the skill
     references/                     loaded when the skill needs them
     scripts/                        helpers the skill runs
+  agents/<agent>.md                 agents for Claude Code, shown as <plugin>:<agent> (capataz)
 ```
 
 The catalog repeats each plugin's description from its manifest, and `scripts/validate.sh` fails
